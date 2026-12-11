@@ -1,0 +1,33 @@
+# LUG
+
+> LUG is a Solana protocol for borrowing SOL against graduated pump.fun coins without selling them. Collateral sits in a per-loan vault owned by the LUG on-chain program. Two loan types: Flex (interest per second, partial liquidation on price) and Diamond (fixed term, one upfront fee, never sold on price before the deadline). Lenders deposit SOL and receive at least 85% of interest and fees. Status: pre-launch, not audited, no mainnet program deployed, $LUG not launched. Values below are provisional unless stated.
+
+## Facts
+- Collateral: graduated pump.fun coins in their canonical PumpSwap pool paired with SOL, at least 150 SOL of pool liquidity, 72 hours of seasoning with at least $5,000 daily volume, top-10 holders at most 40%. Bonding-curve, Mayhem-mode and cashback coins are not eligible.
+- Tiers: L1 = graduated 90+ days; L2 = 7+ days.
+- Flex: max LTV 30% (L1) / 15% (L2); warning 40% / 20%; partial liquidation 50% / 25%; full sale 60% / 35%; terms 1, 3, 7, 14 or 30 days (L2 up to 14). Per-coin debt cap about 0.0875% of the coin's pool SOL; one wallet at most 25% of it (live). Per-loan limits during the beta are served by the API (GET /v1/quote maxPrincipal).
+- Flex cost: 1% origination; APR fixed at open = tier base (L1 24%, L2 36%) + a utilization add-on; per-second simple interest; no minimum period; no prepayment penalty.
+- Flex liquidation: at most 20% of collateral in the first round, up to 50% per later round, back toward the starting LTV; 5% penalty on debt repaid, fixed at open; surplus SOL and unsold coins returned. Every trigger needs a prior-slot price to agree. Grace after term: 24 hours at 1.5x APR, then debt x 1.05 is sold and the rest returned.
+- Diamond: L1 coins only, enabled per coin after 30 days of monitoring; LTV up to 25%; term 1-7 days; fee max(0.0005 SOL, principal x 0.5% x days / 7), upfront, not refunded on early repay; no interest. Never sold on price before deadline + 24 hours grace (grace fee 1.5x the daily fee rate). On default: slices at least 10 minutes apart, never below the payoff price (debt x (1 + 5%) / coins; 26.25% of the opening price at max LTV); the default ends 7 days + 10 minutes after it starts and unsold coins are surrendered, not returned. Partial repayment releases no coins. Non-recourse.
+- Diamond borrower risk (verbatim): If you don't repay by the end of the grace period, your loan defaults and your coins can be sold at any price that covers what you owe plus the 5% default penalty. Someone can push the price down to that level on purpose and buy your coins cheaply. Expect to lose everything above what you owe. Repay before the default to keep all your coins.
+- Lenders: one pool, senior and junior tranches; junior takes losses first, 2x interest weight, 13 days withdrawal cooldown. Loss order: penalty, creator backing, insurance fund, junior, senior. New borrows stop at 85% utilization.
+- Keys: The founder holds every admin and guardian key. There are no outside signers. No upgrade delay is set yet, so for now assume an upgrade or a setting change can take effect at once. No key can move collateral, pool, insurance or backing funds without a program upgrade. The guardian key can only tighten or pause (liquidations at most 6 h). Repay, add collateral, close and repay-with-collateral can never be paused.
+- Countries: none blocked.
+- Custody: non-custodial. The API, Telegram bot and MCP server return unsigned transactions only.
+- $LUG: not launched. Never accepted as collateral.
+- Lender yield is variable and not guaranteed. Liquidation is common for these coins.
+
+## Pages
+- [How it works](https://lug.fun/learn/)
+- [Worked examples](https://lug.fun/learn/examples/)
+- [Flex](https://lug.fun/flex/) · [Diamond](https://lug.fun/diamond/) · [Flex vs Diamond](https://lug.fun/learn/flex-vs-diamond/)
+- [Lend](https://lug.fun/lend/) · [For creators](https://lug.fun/creators/) · [Weigh-in](https://lug.fun/weigh-in/)
+- [Safety](https://lug.fun/safety/) · [Stats](https://lug.fun/stats/) · [FAQ](https://lug.fun/faq/) · [Glossary](https://lug.fun/glossary/) · [Developers](https://lug.fun/docs/)
+
+## Official accounts
+- Website: lug.fun (https://lug.fun)
+- Web app: app.lug.fun (not live yet)
+- API: api.lug.fun (not live yet)
+- Telegram bot: @lugfun_bot (not live yet)
+- X: @lugdotfun (not live yet)
+- Token: $LUG has not launched

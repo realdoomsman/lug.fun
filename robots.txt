@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /health
+Disallow: /c/
+Allow: /og/
+Sitemap: https://lug.fun/sitemap.xml
