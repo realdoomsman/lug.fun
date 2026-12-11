@@ -1,0 +1,34 @@
+# LUG (lug.fun)
+
+> Borrow SOL against pump.fun coins without selling them. Non-custodial: every write endpoint returns an UNSIGNED transaction; you sign it with the user's wallet.
+
+API base: https://api.lug.fun. Responses are {"success":true,"data":…}. Amounts are integer strings (lamports, raw token units).
+
+## Read
+- GET /v1/quote — Eligibility, tier and a borrow quote for a coin
+- GET /v1/markets — Coins you can borrow against, with terms and caps
+- GET /v1/loans/{loan} — One loan with live health and history
+- GET /v1/loans — A wallet's loans
+- GET /v1/quote/diamond — Diamond fixed-term quote (1–7 days, L1 coins, one upfront fee, exact to open_diamond)
+- GET /v1/stats — Public stats (team wallets excluded) and pool state
+- GET /v1/scan/{wallet} — Every coin in a wallet that can back a loan, the most each borrows (Flex) and whether Diamond is open, plus the skipped coins and why
+- GET /v1/quote/move — Quote moving an open loan into a new one in one transaction: switch Flex ↔ Diamond, re-up (new term) or re-weigh (new principal / more collateral)
+- GET /v1/quote/payoff-target — The market cap at which selling part of the collateral repays a Flex loan in full (loan, or mint + collateral + principal + term; exactly one of mcapLamports, mcapUsd, upBps)
+- GET /v1/risk/overview — Pool stress model per price-drop scenario (lenders, insurance, junior tranche) and the reserve checks
+- GET /v1/lenders/{owner} — A lender wallet: deposits per tranche, value, earnings, earn rate and withdrawal requests
+- GET /v1/tokens/{ca} — paste a CA or a pump.fun/GMGN/Axiom/DexScreener link
+- GET /v1/pool — lender pool, tranches, utilization, queue, Diamond book
+
+## Build (unsigned)
+- POST /v1/tx/open — Unsigned open_loan transaction
+- POST /v1/tx/repay — Unsigned repay transaction (omit amount to repay in full)
+- POST /v1/tx/set-protection — Unsigned set_protection transaction (auto-deleverage, take-profit, stop-loss)
+- POST /v1/tx/deposit — Unsigned lender deposit (senior or junior)
+- POST /v1/tx/diamond/open — Unsigned open_diamond transaction (fee guarded by maxFee, default the quoted fee)
+- POST /v1/tx/diamond/repay — Unsigned repay_diamond transaction (omit amount to settle in full; a full repay by the borrower appends close_diamond unless closeAfter is false)
+- POST /v1/tx/diamond/close — Unsigned close_diamond transaction (a repaid loan’s coins back to the borrower; bad debt / sold-out surrender closes with nothing returned)
+- POST /v1/tx/move — Unsigned move transaction: closes the old loan and opens the new one quoted by quote_move
+Diamond loans are never sold because of price before term end + 24 h grace; after that an unpaid loan defaults and its coins are sold.
+
+Full contract: /v1/openapi.yaml. MCP tools: /v1/agents/tools. TypeScript client: @lug/sdk. Signed webhooks (loan health, terms, pool): /v1/dev/webhooks with an API key.
+Liquidation is common on memecoins: L2 loans were liquidated ~25% of the time over 7 days in backtests. Say so.
