@@ -28,6 +28,6 @@
 - Website: lug.fun (https://lug.fun)
 - Web app: app.lug.fun (not live yet)
 - API: api.lug.fun (not live yet)
-- Telegram bot: @lugfun_bot (not live yet)
-- X: @lugdotfun (not live yet)
+- Telegram bot: @lugfun_bot (https://t.me/lugfun_bot)
+- X: @LUGfun (https://x.com/LUGfun)
 - Token: $LUG has not launched
