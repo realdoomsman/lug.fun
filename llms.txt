@@ -30,4 +30,5 @@
 - API: api.lug.fun (not live yet)
 - Telegram bot: @lugfun_bot (https://t.me/lugfun_bot)
 - X: @LUGfun (https://x.com/LUGfun)
+- Instagram: instagram.com/lugdotfun/ (https://www.instagram.com/lugdotfun/)
 - Token: $LUG has not launched
