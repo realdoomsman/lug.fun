@@ -1027,6 +1027,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/Envelope'
                 properties: { data: { $ref: '#/components/schemas/SystemStatus' } }
+  /v1/keepers/heartbeat:
+    post:
+      tags: [stats]
+      summary: A keeper with its own database reports it is alive (live mode only; not mounted in mock mode)
+      description: |
+        Writes one engine flag the API reads to decide KEEPERS_DOWN. Set VOUCH_KEEPER_HEARTBEAT_URL on the keeper to use it.
+        The keeper signs the UTF-8 text `keeper-flag v1\n<key>\n<ts>\n<value>` with its ed25519 key; `pubkey` must be listed
+        in the API's VOUCH_KEEPER_PUBKEYS (comma list; unset → every call is 403).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [key, value, ts, pubkey, sig]
+              properties:
+                key: { type: string, pattern: '^keeper_(heartbeat|last_send):[a-z0-9_-]{1,32}$', description: 'keeper_heartbeat:<id> or keeper_last_send:<id>' }
+                value: { type: string, maxLength: 200, description: the engine_flags value to store }
+                ts: { type: integer, description: unix ms; must be within 30 s of the server clock }
+                pubkey: { type: string, description: base58 keeper public key, one of VOUCH_KEEPER_PUBKEYS }
+                sig: { type: string, description: 'base58 ed25519 signature of `keeper-flag v1\n<key>\n<ts>\n<value>`' }
+      responses:
+        '204': { description: stored }
+        '400': { $ref: '#/components/responses/Error', description: 'VALIDATION: a bad field or a ts more than 30 s from the server clock' }
+        '403': { $ref: '#/components/responses/Error', description: 'FORBIDDEN: unknown pubkey (or VOUCH_KEEPER_PUBKEYS unset), bad signature, or a heartbeat value naming another pubkey' }
 
   # ───────────── alerts ─────────────
   /v1/alerts:
@@ -2800,12 +2826,16 @@ components:
         SCREENING_UNAVAILABLE, SELF_REPAY_RAISES_LTV, SIG_MISMATCH, SOL_PRICE_UNAVAILABLE, STALE_ORACLE, TAPE_FULL, TAPE_IP_LIMIT, TARGET_TOO_CLOSE, TRIGGER_OUT_OF_RANGE, UNSAFE_URL, WALLET_LINKED, WALLET_TAKEN,
         WEBHOOKS_UNCONFIGURED, WEBHOOK_DISABLED, WEBHOOK_LIMIT, ORIGIN_NOT_ALLOWED, ENDPOINT_NOT_FOUND, INVALID_JSON, KV_UNAVAILABLE, DB_UNAVAILABLE,
         MARKET_NOT_ACTIVE, MARKET_HELD, NOT_SEASONED, TOO_YOUNG, PRICE_DEVIATION, INELIGIBLE, NOT_SELLABLE, BELOW_MIN_PRINCIPAL, TOKEN_CAP, COLLATERAL_CAP, MANIPULATION_CAP, WALLET_CAP, LOAN_CAP,
-        GROWTH_WINDOW, UTILIZATION, JUNIOR_COVER, BOOK_CAP, QUEUE, POOL_LIQUIDITY, ONE_LOAN_PER_MINT, LP_NOT_LOCKED, FEES_EXCEED_PRINCIPAL, DIAMOND_DISABLED, DIAMOND_TIER, DIAMOND_BOOK_CAP, DIAMOND_FEE]
+        GROWTH_WINDOW, UTILIZATION, JUNIOR_COVER, BOOK_CAP, QUEUE, POOL_LIQUIDITY, ONE_LOAN_PER_MINT, LP_NOT_LOCKED, FEES_EXCEED_PRINCIPAL, DIAMOND_DISABLED, DIAMOND_TIER, DIAMOND_BOOK_CAP, DIAMOND_FEE, KEEPERS_DOWN]
     BlockerCode:
       type: string
       description: |
         Why a quote, scan row or token cannot borrow now (CodedReason.code). Params by code (all also carry symbol
         when a market is known):
+        - KEEPERS_DOWN: seconds (KEEPER_ALIVE_S, 90). Global, not per coin: no liquidation keeper has checked in for
+          that long, so new loans pause. Listed first in quote blockers / blockerDetails (flex, diamond, move) and scan
+          reasonDetails; open, diamond open and move builders answer 409 KEEPERS_DOWN. Repay, top-up, close, extend and
+          withdraw are never blocked by it.
         - MARKET_HELD: holdReason (low_activity, price_check, …, or null), holdUntil; for low_activity also
           volume24hUsd (null when unmeasured), thresholdUsd, days
         - TOO_YOUNG: tier, minAgeDays, graduatedAt
@@ -2816,7 +2846,7 @@ components:
         - SCREEN_FAILED: reason (the screener's English text)
         - SCREEN_R_GATE: poolSol, minSol; SCREEN_AGE: days, minDays; SCREEN_SEASONING: hours, minHours, volume24hUsd, minVolumeUsd;
           SCREEN_TOKEN_PROGRAM: extensions; SCREEN_INSIDERS / SCREEN_TOP10: pct, limit (the screener's failed check; SCREEN_FAILED only for older records)
-      enum: [MARKET_NOT_ACTIVE, MARKET_HELD, NOT_SEASONED, TOO_YOUNG, PRICE_DEVIATION, CAPS_UNAVAILABLE, INELIGIBLE, NOT_SELLABLE, BELOW_MIN_PRINCIPAL, OVER_LTV, TERM_NOT_OFFERED, TOKEN_CAP, COLLATERAL_CAP,
+      enum: [KEEPERS_DOWN, MARKET_NOT_ACTIVE, MARKET_HELD, NOT_SEASONED, TOO_YOUNG, PRICE_DEVIATION, CAPS_UNAVAILABLE, INELIGIBLE, NOT_SELLABLE, BELOW_MIN_PRINCIPAL, OVER_LTV, TERM_NOT_OFFERED, TOKEN_CAP, COLLATERAL_CAP,
         MANIPULATION_CAP, WALLET_CAP, LOAN_CAP, GROWTH_WINDOW, UTILIZATION, JUNIOR_COVER, BOOK_CAP, QUEUE, POOL_LIQUIDITY, ONE_LOAN_PER_MINT, LP_NOT_LOCKED, FEES_EXCEED_PRINCIPAL, NO_ROOM,
         DIAMOND_NOT_LISTED, DIAMOND_DISABLED, DIAMOND_TIER, DIAMOND_TOO_YOUNG, DIAMOND_BOOK_CAP, DIAMOND_FEE, NOT_LISTED, NOT_SCREENED, SCREEN_FAILED, SCAN_TOTAL_NOTE,
         SCREEN_VENUE, SCREEN_R_GATE, SCREEN_AGE, SCREEN_SEASONING, SCREEN_TOKEN_PROGRAM, SCREEN_AUTHORITIES, SCREEN_MAYHEM, SCREEN_CASHBACK, SCREEN_INSIDERS, SCREEN_TOP10, SCREEN_NOT_VOUCH, SCREEN_JUPITER]
