@@ -907,7 +907,7 @@ paths:
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
-        '503': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error', description: 'FEATURE_OFF (no relayer configured: a deployment setting, not a feature flag), or RELAY_REFUSED' }
   /v1/intents/{id}:
     get:
       tags: [tx]
@@ -1113,6 +1113,7 @@ paths:
         '204': { description: stored }
         '400': { $ref: '#/components/responses/Error', description: 'VALIDATION: a bad field or a ts more than 30 s from the server clock' }
         '403': { $ref: '#/components/responses/Error', description: 'FORBIDDEN: a pubkey not listed for this id (or VOUCH_KEEPER_PUBKEYS unset), bad signature, or a heartbeat value naming another pubkey' }
+        '404': { $ref: '#/components/responses/Error', description: 'ENDPOINT_NOT_FOUND: mock mode never mounts this route (fixtures have no keepers)' }
 
   # ───────────── alerts ─────────────
   /v1/alerts:
@@ -2881,7 +2882,8 @@ components:
         - any BlockerCode: blockers (CLOSE_REPAID_LOAN also loan, product: the repaid loan to close first)
         Generic codes: VALIDATION (400, input shape; the English message names the field), UNAUTHORIZED (401),
         FORBIDDEN (403), INSUFFICIENT_FUNDS (409), INTERNAL (500). A stale oracle is never an error (the tx response
-        carries `crank`); FEATURE_OFF is a 404 while a feature flag is off.
+        carries `crank`); FEATURE_OFF is a 404 while a feature flag is off, and a 503 from /v1/tx/relay when no relayer
+        is configured.
       enum: [VALIDATION, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, INSUFFICIENT_FUNDS, INTERNAL, INVALID_ADDRESS, INVALID_INTEGER, INTEGER_OVERFLOW, OUT_OF_RANGE, NOT_ONE_OF, BAD_LINK, AMOUNT_REQUIRED, ZERO_COLLATERAL,
         ADMIN_REVOKED, BACKING_REQUIRED, BAD_STATUS, BAD_URL, CAPS_UNAVAILABLE, COOLDOWN, DEBT_OUTSTANDING, EMAIL_FAILED, EMAIL_OFF, FEATURE_OFF, FEE_MODE, FLASH_UNAVAILABLE, FUNDING_UNAVAILABLE, GEO_BLOCKED, GRACE_TOO_LATE,
         INSUFFICIENT_SOL, INTENT_EXPIRED, INTENT_NOT_OPEN, KEEPER_ONLY, KEY_LIMIT, LISTINGS_NOT_FOUND, LISTINGS_UNPARSEABLE, LOAN_CLOSED, MAX_PAY_EXCEEDED, METHOD_NOT_ALLOWED, MOVE_NOT_ALLOWED, MOVE_TOO_LARGE, NOT_BORROWER, NOT_FLEX,
@@ -2916,11 +2918,12 @@ components:
           SCREEN_LP_LOCKED: lockedPct, minPct; SCREEN_VENUE / SCREEN_VENUE_CURVE / SCREEN_VENUE_OTHER: venue, launchpad (where
           the coin trades: still on the pump.fun curve, or another AMM or launchpad);
           SCREEN_TOKEN_PROGRAM: extensions; SCREEN_INSIDERS / SCREEN_TOP10: pct, limit (the screener's failed check; SCREEN_FAILED only for older records)
+        - SCREEN_BUSY: a pasted coin that passes every on-chain check, but the full-scan queue is full: not queued.
         - SCREEN_MINT: the address is not a token mint. SCREEN_PENDING: a pasted coin that passes every on-chain check;
           its holder checks run on the scanner's next pass (GET /v1/tokens/{ca} screens any address it has no record of)
       enum: [KEEPERS_DOWN, MARKET_NOT_ACTIVE, MARKET_HELD, NOT_SEASONED, TOO_YOUNG, PRICE_DEVIATION, CAPS_UNAVAILABLE, INELIGIBLE, NOT_SELLABLE, BELOW_MIN_PRINCIPAL, OVER_LTV, TERM_NOT_OFFERED, TOKEN_CAP, COLLATERAL_CAP,
         MANIPULATION_CAP, WALLET_CAP, LOAN_CAP, GROWTH_WINDOW, UTILIZATION, JUNIOR_COVER, BOOK_CAP, QUEUE, POOL_LIQUIDITY, ONE_LOAN_PER_MINT, CLOSE_REPAID_LOAN, LP_NOT_LOCKED, FEES_EXCEED_PRINCIPAL, NO_ROOM,
-        DIAMOND_NOT_LISTED, DIAMOND_DISABLED, DIAMOND_TIER, DIAMOND_TOO_YOUNG, DIAMOND_BOOK_CAP, DIAMOND_FEE, NOT_LISTED, NOT_SCREENED, SCREEN_PENDING, SCREEN_FAILED, SCAN_TOTAL_NOTE,
+        DIAMOND_NOT_LISTED, DIAMOND_DISABLED, DIAMOND_TIER, DIAMOND_TOO_YOUNG, DIAMOND_BOOK_CAP, DIAMOND_FEE, NOT_LISTED, NOT_SCREENED, SCREEN_PENDING, SCREEN_BUSY, SCREEN_FAILED, SCAN_TOTAL_NOTE,
         SCREEN_MINT, SCREEN_VENUE, SCREEN_VENUE_CURVE, SCREEN_VENUE_OTHER, SCREEN_R_GATE, SCREEN_LP_LOCKED, SCREEN_AGE, SCREEN_SEASONING, SCREEN_ACTIVITY, SCREEN_ACTIVITY_UNKNOWN,
         SCREEN_TOKEN_PROGRAM, SCREEN_AUTHORITIES, SCREEN_MAYHEM, SCREEN_CASHBACK, SCREEN_INSIDERS, SCREEN_TOP10, SCREEN_NOT_VOUCH, SCREEN_JUPITER]
 
