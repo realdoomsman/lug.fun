@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
-  title: VOUCH API
+  title: LUG API
   version: 1.0.0
   description: |
-    Off-chain API for VOUCH (vouch.fun): borrow SOL against pump.fun coins without selling them.
+    Off-chain API for LUG (lug.fun): borrow SOL against pump.fun coins without selling them.
     Source of truth: SPEC.md §7, §8 (and §3–§6 for the numbers).
 
     Conventions
@@ -34,7 +34,7 @@ info:
 servers:
   - url: http://localhost:4001
     description: local (real or mock mode)
-  - url: https://api.vouch.fun
+  - url: https://api.lug.fun
     description: production
 
 tags:
@@ -604,7 +604,7 @@ paths:
                     gasless:
                       type: boolean
                       default: false
-                      description: Relayer pays fees; reimbursed from principal. The relayer co-signs after the user.
+                      description: Relayer pays fees; reimbursed from principal. The relayer co-signs after the user; send the signed transaction with POST /v1/tx/relay. Ignored (wallet pays) when no relayer is configured.
                     referralCode: { type: string, pattern: '^[A-Za-z0-9_-]{3,12}$', description: 'Counts only with a SIWS session whose account owns `wallet` and has no referrer of its own. Recorded against the built open instruction; the loan is attributed only if a landed transaction carries that same instruction for that loan and wallet (wallet-added compute-budget instructions or a refreshed blockhash are fine), and never over an existing attribution.' }
       responses: { '200': { $ref: '#/components/responses/Tx' }, '400': { $ref: '#/components/responses/Error' }, '403': { $ref: '#/components/responses/Sanctioned' }, '409': { $ref: '#/components/responses/Error' }, '451': { $ref: '#/components/responses/GeoBlocked' } }
   /v1/tx/repay:
@@ -757,6 +757,26 @@ paths:
                     amount: { $ref: '#/components/schemas/U64' }
                     closeAfter: { type: boolean, default: true }
       responses: { '200': { $ref: '#/components/responses/Tx' }, '400': { $ref: '#/components/responses/Error' }, '403': { $ref: '#/components/responses/Sanctioned' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '503': { $ref: '#/components/responses/Error' } }
+  /v1/tx/close:
+    post:
+      tags: [tx]
+      summary: Build close_loan (a repaid or written-off Flex loan → any coins left back to the borrower's ATA, rent refunded, the coin's lock released)
+      description: |
+        For a Flex loan the keeper fully liquidated, or one repaid without closeAfter: it still holds the wallet's
+        one-loan-per-coin lock (quotes show CLOSE_REPAID_LOAN) until closed. 409 DEBT_OUTSTANDING while it owes,
+        LOAN_CLOSED once closed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/TxBase'
+                - type: object
+                  required: [loan]
+                  properties:
+                    loan: { $ref: '#/components/schemas/Pubkey' }
+      responses: { '200': { $ref: '#/components/responses/Tx' }, '400': { $ref: '#/components/responses/Error' }, '403': { $ref: '#/components/responses/Sanctioned' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' } }
   /v1/tx/diamond/close:
     post:
       tags: [tx]
@@ -849,10 +869,46 @@ paths:
                     lamports: { $ref: '#/components/schemas/U64' }
                     feeSinkBps: { type: integer, minimum: 1, maximum: 10000, default: 3000 }
       responses: { '200': { $ref: '#/components/responses/Tx' }, '400': { $ref: '#/components/responses/Error' }, '403': { $ref: '#/components/responses/Sanctioned' }, '409': { $ref: '#/components/responses/Error' }, '451': { $ref: '#/components/responses/GeoBlocked', description: 'init, deposit and route_fees only; request_withdraw / complete_withdraw stay open' } }
+  /v1/tx/relay:
+    post:
+      tags: [tx]
+      summary: Send a gasless open through the relayer
+      description: >-
+        The API holds no key: it forwards to the relayer service. Takes a `/v1/tx/open` build made with `gasless: true`
+        (fee payer = the relayer), already signed by `wallet`, plus its `crank` when the build carried one. The relayer
+        co-signs only an open_loan with ComputeBudget limits and the attribution memo (no transfers, no other programs),
+        with the fee capped, after a successful simulation in which it loses no more than the fee, and at most 3 per
+        wallet per hour. It sends the crank first, then the open, and answers once both are confirmed. 503 FEATURE_OFF
+        when no relayer is configured (then `/v1/tx/open` builds every open with the wallet as fee payer).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [wallet, transaction]
+              properties:
+                wallet: { $ref: '#/components/schemas/Pubkey' }
+                transaction: { type: string, description: base64 open_loan transaction signed by `wallet` }
+                crank: { type: [string, 'null'], description: base64 crank_prices transaction from the same build }
+      responses:
+        '200':
+          description: confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+                properties: { data: { type: object, required: [signature, crankSignature], properties: { signature: { type: string }, crankSignature: { type: [string, 'null'] } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Sanctioned' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
   /v1/intents/{id}:
     get:
       tags: [tx]
-      summary: A sign intent behind app.vouch.fun/sign/<id> (15 min TTL); rebuild the tx with the matching /v1/tx/* builder and `request`
+      summary: A sign intent behind app.lug.fun/sign/<id> (15 min TTL); rebuild the tx with the matching /v1/tx/* builder and `request`
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
       responses:
@@ -1396,7 +1452,7 @@ paths:
       tags: [site]
       summary: Crash Simulator. Real pump-coin dumps replayed for one Flex and one Diamond loan
       description: |
-        Historical dumps from the risk backtest (coins that qualified for a VOUCH tier at entry), replayed through
+        Historical dumps from the risk backtest (coins that qualified for a LUG tier at entry), replayed through
         @vouch/core: Flex origination, caps, oracle, keeper decisions and liquidations; Diamond maturity, default,
         braked slices at ≥ the payoff floor, auction, surrender to insurance and recovery, and the waterfall
         (program 05e0e3f). Computed on first request and cached per collateral size.
@@ -2757,7 +2813,10 @@ components:
     Tranche: { type: string, enum: [senior, junior] }
     MarketStatus: { type: string, enum: [active, reduce_only, frozen] }
     LoanStatus: { type: string, enum: [active, grace, liquidating, auction, repaid, closed, bad_debt] }
-    HealthBand: { type: string, enum: [healthy, warn, soft, hard, expired] }
+    HealthBand:
+      type: string
+      description: "Loan health from the market's own thresholds. `syncing`: the market's indexed totals have not caught up with the chain yet (e.g. seconds after the first loan on it); no LTV can be computed, so show it as syncing, never as at risk (ltvSpotBps, values and trigger prices are 0 until then)"
+      enum: [healthy, warn, soft, hard, expired, syncing]
 
     Envelope:
       type: object
@@ -2816,7 +2875,7 @@ components:
         - FEE_MODE: feeMode
         - PROTECTION_TRIGGER_TOO_CLOSE: rules (tp / sl), minDistancePct
         - PROTECTION_OUT_OF_BOUNDS: errors
-        - any BlockerCode: blockers
+        - any BlockerCode: blockers (CLOSE_REPAID_LOAN also loan, product: the repaid loan to close first)
         Generic codes: VALIDATION (400, input shape; the English message names the field), UNAUTHORIZED (401),
         FORBIDDEN (403), INSUFFICIENT_FUNDS (409), INTERNAL (500). A stale oracle is never an error (the tx response
         carries `crank`); FEATURE_OFF is a 404 while a feature flag is off.
@@ -2825,9 +2884,9 @@ components:
         INSUFFICIENT_SOL, INTENT_EXPIRED, INTENT_NOT_OPEN, KEEPER_ONLY, KEY_LIMIT, LISTINGS_NOT_FOUND, LISTINGS_UNPARSEABLE, LOAN_CLOSED, MAX_PAY_EXCEEDED, METHOD_NOT_ALLOWED, MOVE_NOT_ALLOWED, MOVE_TOO_LARGE, NOT_BORROWER, NOT_FLEX,
         NOT_INDEXED, NOT_LISTED, NOT_VOUCH_IX, NO_REQUEST, OPS_FORBIDDEN, PRIVY_TAKEN, PROTECTION_OUT_OF_BOUNDS, PROTECTION_TRIGGER_TOO_CLOSE, RATE_LIMITED, RE_WEIGH_NO_GAIN, RULE_LIMIT, SANCTIONED, SCOPE,
         SCREENING_UNAVAILABLE, SELF_REPAY_RAISES_LTV, SIG_MISMATCH, SOL_PRICE_UNAVAILABLE, STALE_ORACLE, TAPE_FULL, TAPE_IP_LIMIT, TARGET_TOO_CLOSE, TRIGGER_OUT_OF_RANGE, UNSAFE_URL, WALLET_LINKED, WALLET_TAKEN,
-        WEBHOOKS_UNCONFIGURED, WEBHOOK_DISABLED, WEBHOOK_LIMIT, ORIGIN_NOT_ALLOWED, ENDPOINT_NOT_FOUND, INVALID_JSON, KV_UNAVAILABLE, DB_UNAVAILABLE,
+        WEBHOOKS_UNCONFIGURED, WEBHOOK_DISABLED, WEBHOOK_LIMIT, ORIGIN_NOT_ALLOWED, ENDPOINT_NOT_FOUND, INVALID_JSON, PAYLOAD_TOO_LARGE, BAD_BODY, KV_UNAVAILABLE, DB_UNAVAILABLE,
         MARKET_NOT_ACTIVE, MARKET_HELD, NOT_SEASONED, TOO_YOUNG, PRICE_DEVIATION, INELIGIBLE, NOT_SELLABLE, BELOW_MIN_PRINCIPAL, TOKEN_CAP, COLLATERAL_CAP, MANIPULATION_CAP, WALLET_CAP, LOAN_CAP,
-        GROWTH_WINDOW, UTILIZATION, JUNIOR_COVER, BOOK_CAP, QUEUE, POOL_LIQUIDITY, ONE_LOAN_PER_MINT, LP_NOT_LOCKED, FEES_EXCEED_PRINCIPAL, DIAMOND_DISABLED, DIAMOND_TIER, DIAMOND_BOOK_CAP, DIAMOND_FEE, KEEPERS_DOWN]
+        GROWTH_WINDOW, UTILIZATION, JUNIOR_COVER, BOOK_CAP, QUEUE, POOL_LIQUIDITY, ONE_LOAN_PER_MINT, CLOSE_REPAID_LOAN, LP_NOT_LOCKED, FEES_EXCEED_PRINCIPAL, DIAMOND_DISABLED, DIAMOND_TIER, DIAMOND_BOOK_CAP, DIAMOND_FEE, KEEPERS_DOWN]
     BlockerCode:
       type: string
       description: |
@@ -2842,16 +2901,25 @@ components:
           volume24hUsd (null when unmeasured), thresholdUsd, days
         - TOO_YOUNG: tier, minAgeDays, graduatedAt
         - TERM_NOT_OFFERED: tier, termsDays
+        - CLOSE_REPAID_LOAN: loan, product (flex | diamond). The wallet's lock on this coin is held by a repaid (paid off
+          or liquidated) loan that is not closed yet; build POST /v1/tx/close (flex) or /v1/tx/diamond/close for that
+          loan to release it. ONE_LOAN_PER_MINT is for a lock held by a loan that still owes.
         - BELOW_MIN_PRINCIPAL: minLamports
         - INELIGIBLE: jumpBoundBps
         - DIAMOND_TIER: tier; DIAMOND_TOO_YOUNG: minAgeDays
         - SCREEN_FAILED: reason (the screener's English text)
-        - SCREEN_R_GATE: poolSol, minSol; SCREEN_AGE: days, minDays; SCREEN_SEASONING: hours, minHours, volume24hUsd, minVolumeUsd;
+        - SCREEN_R_GATE: poolSol, minSol; SCREEN_AGE: days, minDays; SCREEN_SEASONING: hours, minHours, minSol (listed coins:
+          the program's clock starts at list_market); SCREEN_ACTIVITY / SCREEN_ACTIVITY_UNKNOWN: volume24hUsd, minVolumeUsd;
+          SCREEN_LP_LOCKED: lockedPct, minPct; SCREEN_VENUE / SCREEN_VENUE_CURVE / SCREEN_VENUE_OTHER: venue, launchpad (where
+          the coin trades: still on the pump.fun curve, or another AMM or launchpad);
           SCREEN_TOKEN_PROGRAM: extensions; SCREEN_INSIDERS / SCREEN_TOP10: pct, limit (the screener's failed check; SCREEN_FAILED only for older records)
+        - SCREEN_MINT: the address is not a token mint. SCREEN_PENDING: a pasted coin that passes every on-chain check;
+          its holder checks run on the scanner's next pass (GET /v1/tokens/{ca} screens any address it has no record of)
       enum: [KEEPERS_DOWN, MARKET_NOT_ACTIVE, MARKET_HELD, NOT_SEASONED, TOO_YOUNG, PRICE_DEVIATION, CAPS_UNAVAILABLE, INELIGIBLE, NOT_SELLABLE, BELOW_MIN_PRINCIPAL, OVER_LTV, TERM_NOT_OFFERED, TOKEN_CAP, COLLATERAL_CAP,
-        MANIPULATION_CAP, WALLET_CAP, LOAN_CAP, GROWTH_WINDOW, UTILIZATION, JUNIOR_COVER, BOOK_CAP, QUEUE, POOL_LIQUIDITY, ONE_LOAN_PER_MINT, LP_NOT_LOCKED, FEES_EXCEED_PRINCIPAL, NO_ROOM,
-        DIAMOND_NOT_LISTED, DIAMOND_DISABLED, DIAMOND_TIER, DIAMOND_TOO_YOUNG, DIAMOND_BOOK_CAP, DIAMOND_FEE, NOT_LISTED, NOT_SCREENED, SCREEN_FAILED, SCAN_TOTAL_NOTE,
-        SCREEN_VENUE, SCREEN_R_GATE, SCREEN_AGE, SCREEN_SEASONING, SCREEN_TOKEN_PROGRAM, SCREEN_AUTHORITIES, SCREEN_MAYHEM, SCREEN_CASHBACK, SCREEN_INSIDERS, SCREEN_TOP10, SCREEN_NOT_VOUCH, SCREEN_JUPITER]
+        MANIPULATION_CAP, WALLET_CAP, LOAN_CAP, GROWTH_WINDOW, UTILIZATION, JUNIOR_COVER, BOOK_CAP, QUEUE, POOL_LIQUIDITY, ONE_LOAN_PER_MINT, CLOSE_REPAID_LOAN, LP_NOT_LOCKED, FEES_EXCEED_PRINCIPAL, NO_ROOM,
+        DIAMOND_NOT_LISTED, DIAMOND_DISABLED, DIAMOND_TIER, DIAMOND_TOO_YOUNG, DIAMOND_BOOK_CAP, DIAMOND_FEE, NOT_LISTED, NOT_SCREENED, SCREEN_PENDING, SCREEN_FAILED, SCAN_TOTAL_NOTE,
+        SCREEN_MINT, SCREEN_VENUE, SCREEN_VENUE_CURVE, SCREEN_VENUE_OTHER, SCREEN_R_GATE, SCREEN_LP_LOCKED, SCREEN_AGE, SCREEN_SEASONING, SCREEN_ACTIVITY, SCREEN_ACTIVITY_UNKNOWN,
+        SCREEN_TOKEN_PROGRAM, SCREEN_AUTHORITIES, SCREEN_MAYHEM, SCREEN_CASHBACK, SCREEN_INSIDERS, SCREEN_TOP10, SCREEN_NOT_VOUCH, SCREEN_JUPITER]
 
     User:
       type: object
@@ -2904,7 +2972,7 @@ components:
 
     TierTerms:
       type: object
-      description: Program constants for a tier (SPEC §3.2)
+      description: "Loan terms. On a listed market: its tier's program constants with the market's own ltv0Bps / warnBps / ltBps / ltFullBps (Market.ltv0_bps … lt_full_bps; a market may be listed or raised below its tier's lines, and the keeper liquidates at these). For an unlisted coin: the proposed tier's defaults (SPEC §3.2)"
       properties:
         tier: { $ref: '#/components/schemas/Tier' }
         ltv0Bps: { type: integer }
@@ -2934,6 +3002,8 @@ components:
         value: { type: string }
         required: { type: string }
         enforced: { type: string, enum: [chain, attested, listing] }
+        params: { type: object, additionalProperties: true, description: the numbers behind a refusal (the matching SCREEN_* BlockerCode's params) }
+        code: { $ref: '#/components/schemas/BlockerCode', description: 'the refusal code when it is not SCREEN_<ID> (venue: SCREEN_VENUE_CURVE / SCREEN_VENUE_OTHER; activity: SCREEN_ACTIVITY_UNKNOWN)' }
 
     Market:
       type: object
@@ -3258,6 +3328,7 @@ components:
         termEnd: { type: string, format: date-time }
         graceEnd: { type: string, format: date-time }
         health: { $ref: '#/components/schemas/Health' }
+        closable: { type: boolean, description: 'close_loan would accept it now (repaid or bad_debt): POST /v1/tx/close returns any coins left and releases the coin lock. /v1/loans?status=open lists these until closed' }
         protection: { $ref: '#/components/schemas/Protection' }
         protectionBounds: { oneOf: [{ $ref: '#/components/schemas/ProtectionBounds' }, { type: 'null' }], description: 'set_protection band (oracle prior + stable; stale → spot + stable); null without market data' }
         breachSince: { type: [string, 'null'], format: date-time }
@@ -3464,7 +3535,7 @@ components:
       type: object
       required: [transaction, kind]
       properties:
-        kind: { type: string, enum: [open, repay, repay_with_collateral, add_collateral, withdraw_collateral, extend, set_protection, deposit, withdraw, queue, backing, diamond_open, diamond_repay, diamond_close, move] }
+        kind: { type: string, enum: [open, repay, repay_with_collateral, add_collateral, withdraw_collateral, extend, set_protection, deposit, withdraw, queue, backing, diamond_open, diamond_repay, diamond_close, close, move] }
         transaction: { type: string, description: 'base64 serialized v0 VersionedTransaction, unsigned' }
         recentBlockhash: { type: string }
         lastValidBlockHeight: { type: integer }
@@ -3503,7 +3574,7 @@ components:
             protection: { oneOf: [{ $ref: '#/components/schemas/Protection' }, { type: 'null' }], description: 'open / set_protection: the rules the transaction sets (null = none)' }
             maxSlippageBps: { type: integer, description: 'repay_with_collateral: the slippage bound the sale runs with' }
         intentId: { type: string, description: 'id for GET /v1/intents/{id}; only for a trusted caller (session for its own wallet, bot token or API key)' }
-        signUrl: { type: string, format: uri, description: 'https://app.vouch.fun/sign/<intentId> deep link (bot / agents); only with `intentId`' }
+        signUrl: { type: string, format: uri, description: 'https://app.lug.fun/sign/<intentId> deep link (bot / agents); only with `intentId`' }
 
     Stats:
       type: object
