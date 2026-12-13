@@ -875,11 +875,15 @@ paths:
       summary: Send a gasless open through the relayer
       description: >-
         The API holds no key: it forwards to the relayer service. Takes a `/v1/tx/open` build made with `gasless: true`
-        (fee payer = the relayer), already signed by `wallet`, plus its `crank` when the build carried one. The relayer
-        co-signs only an open_loan with ComputeBudget limits and the attribution memo (no transfers, no other programs),
-        with the fee capped, after a successful simulation in which it loses no more than the fee, and at most 3 per
-        wallet per hour. It sends the crank first, then the open, and answers once both are confirmed. 503 FEATURE_OFF
-        when no relayer is configured (then `/v1/tx/open` builds every open with the wallet as fee payer).
+        (fee payer = the relayer), already signed by `wallet`. The relayer co-signs only an open_loan with ComputeBudget
+        limits and the attribution memo (no transfers, no other programs, at most one lookup table and only a keeper
+        market table), with the fee capped, after a successful simulation in which it loses no more than the fee, and
+        at most 3 per wallet per hour. When the open's only simulation error is a stale oracle, the relayer cranks the
+        coin's oracle itself first (a `crank` sent by the client is ignored). It answers once the open is confirmed, or
+        with `pending: true` when it was sent but not confirmed within the relayer's wait (it may still land: check the
+        loan list before retrying). A 502/503 RELAY_REFUSED with `params.maybeSent: true` means the relayer took the
+        request and the open may still land. 503 FEATURE_OFF when no relayer is configured (then `/v1/tx/open` builds
+        every open with the wallet as fee payer).
       requestBody:
         required: true
         content:
@@ -890,15 +894,14 @@ paths:
               properties:
                 wallet: { $ref: '#/components/schemas/Pubkey' }
                 transaction: { type: string, description: base64 open_loan transaction signed by `wallet` }
-                crank: { type: [string, 'null'], description: base64 crank_prices transaction from the same build }
       responses:
         '200':
-          description: confirmed
+          description: confirmed, or sent and pending
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Envelope'
-                properties: { data: { type: object, required: [signature, crankSignature], properties: { signature: { type: string }, crankSignature: { type: [string, 'null'] } } } }
+                properties: { data: { type: object, required: [signature, crankSignature, pending], properties: { signature: { type: string }, crankSignature: { type: [string, 'null'], description: the relayer's own crank, when it sent one }, pending: { type: boolean, description: 'sent but not confirmed within the relayer wait; it may still land' } } } }
         '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Sanctioned' }
         '409': { $ref: '#/components/responses/Error' }
