@@ -664,7 +664,7 @@ paths:
       responses: { '200': { $ref: '#/components/responses/Tx' }, '400': { $ref: '#/components/responses/Error' }, '403': { $ref: '#/components/responses/Sanctioned' }, '409': { $ref: '#/components/responses/Error' } }
   /v1/tx/withdraw-collateral:
     post:
-      summary: Build withdraw_collateral (LTV after ≤ LTV0 at P_orig; held markets refuse)
+      summary: Build withdraw_collateral (LTV after ≤ LTV0 at P_orig; held markets refuse; 409 KEEPERS_DOWN while no keeper is alive)
       tags: [tx]
       requestBody:
         required: true
@@ -678,7 +678,7 @@ paths:
                   properties:
                     loan: { $ref: '#/components/schemas/Pubkey' }
                     tokens: { $ref: '#/components/schemas/U64' }
-      responses: { '200': { $ref: '#/components/responses/Tx' }, '400': { $ref: '#/components/responses/Error' }, '403': { $ref: '#/components/responses/Sanctioned' }, '409': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Tx' }, '400': { $ref: '#/components/responses/Error' }, '403': { $ref: '#/components/responses/Sanctioned' }, '409': { $ref: '#/components/responses/Error', description: 'OVER_LTV, a market hold code, or KEEPERS_DOWN (no keeper alive, READINESS K-3)' } }
   /v1/tx/extend:
     post:
       tags: [tx]
@@ -1034,7 +1034,8 @@ paths:
       description: |
         Writes one engine flag the API reads to decide KEEPERS_DOWN. Set VOUCH_KEEPER_HEARTBEAT_URL on the keeper to use it.
         The keeper signs the UTF-8 text `keeper-flag v1\n<key>\n<ts>\n<value>` with its ed25519 key; `pubkey` must be listed
-        in the API's VOUCH_KEEPER_PUBKEYS (comma list; unset → every call is 403).
+        for the key's `<id>` in the API's VOUCH_KEEPER_PUBKEYS (`id:pubkey,id2:pubkey2`; a legacy bare `pubkey` entry is
+        accepted for any id no entry binds; unset → every call is 403).
       requestBody:
         required: true
         content:
@@ -1047,12 +1048,12 @@ paths:
                 key: { type: string, pattern: '^keeper_(heartbeat|last_send):[a-z0-9_-]{1,32}$', description: 'keeper_heartbeat:<id> or keeper_last_send:<id>' }
                 value: { type: string, maxLength: 200, description: the engine_flags value to store }
                 ts: { type: integer, description: unix ms; must be within 30 s of the server clock }
-                pubkey: { type: string, description: base58 keeper public key, one of VOUCH_KEEPER_PUBKEYS }
+                pubkey: { type: string, description: 'base58 keeper public key, listed for this id in VOUCH_KEEPER_PUBKEYS' }
                 sig: { type: string, description: 'base58 ed25519 signature of `keeper-flag v1\n<key>\n<ts>\n<value>`' }
       responses:
         '204': { description: stored }
         '400': { $ref: '#/components/responses/Error', description: 'VALIDATION: a bad field or a ts more than 30 s from the server clock' }
-        '403': { $ref: '#/components/responses/Error', description: 'FORBIDDEN: unknown pubkey (or VOUCH_KEEPER_PUBKEYS unset), bad signature, or a heartbeat value naming another pubkey' }
+        '403': { $ref: '#/components/responses/Error', description: 'FORBIDDEN: a pubkey not listed for this id (or VOUCH_KEEPER_PUBKEYS unset), bad signature, or a heartbeat value naming another pubkey' }
 
   # ───────────── alerts ─────────────
   /v1/alerts:
@@ -2832,10 +2833,11 @@ components:
       description: |
         Why a quote, scan row or token cannot borrow now (CodedReason.code). Params by code (all also carry symbol
         when a market is known):
-        - KEEPERS_DOWN: seconds (KEEPER_ALIVE_S, 90). Global, not per coin: no liquidation keeper has checked in for
-          that long, so new loans pause. Listed first in quote blockers / blockerDetails (flex, diamond, move) and scan
-          reasonDetails; open, diamond open and move builders answer 409 KEEPERS_DOWN. Repay, top-up, close, extend and
-          withdraw are never blocked by it.
+        - KEEPERS_DOWN: seconds (KEEPER_ALIVE_S, 80). Global, not per coin: no liquidation keeper that can liquidate
+          (RPC up and current, price feed fresh, key listed or registered on chain) has checked in for that long, so new
+          loans pause. Listed first in quote blockers / blockerDetails (flex, diamond, move) and scan reasonDetails;
+          open, diamond open, move and withdraw-collateral builders answer 409 KEEPERS_DOWN. Repay, top-up, close and
+          extend are never blocked by it.
         - MARKET_HELD: holdReason (low_activity, price_check, …, or null), holdUntil; for low_activity also
           volume24hUsd (null when unmeasured), thresholdUsd, days
         - TOO_YOUNG: tier, minAgeDays, graduatedAt
