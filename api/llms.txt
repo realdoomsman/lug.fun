@@ -5,7 +5,7 @@
 API base: https://api.lug.fun. Responses are {"success":true,"data":…}. Amounts are integer strings (lamports, raw token units).
 
 ## Read
-- GET /v1/quote — Eligibility, tier and a borrow quote for a coin
+- GET /v1/quote — Eligibility, terms and a borrow quote for a coin
 - GET /v1/markets — Coins you can borrow against, with terms and caps
 - GET /v1/loans/{loan} — One loan with live health and history
 - GET /v1/loans — A wallet's loans
@@ -29,4 +29,4 @@ API base: https://api.lug.fun. Responses are {"success":true,"data":…}. Amount
 Diamond loans are not open (quote and open answer 404 FEATURE_OFF); an existing Diamond loan still repays and closes with the tools above.
 
 Full contract: /v1/openapi.yaml. MCP tools: /v1/agents/tools. TypeScript client: @lug/sdk. Signed webhooks (loan health, terms, pool): /v1/dev/webhooks with an API key.
-Liquidation is common on memecoins: L2 loans were liquidated ~25% of the time over 7 days in backtests. Say so.
+Auto-sale is the normal outcome at these terms: at the maximum 83% loan, 84–99% of 7-day loans were fully sold within the week in backtests (a 7–8% drop triggers the sale); a smaller loan or a top-up lowers that. Say so.

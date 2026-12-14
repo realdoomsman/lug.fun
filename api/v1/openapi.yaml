@@ -25,8 +25,8 @@ info:
       Agent/partner callers may send `x-api-key` for higher rate limits. Transaction builders answer anyone, but only a
       trusted caller gets a sign intent (`intentId` / `signUrl`): a signed-in session for its own account's wallets,
       the bot (`x-bot-token`) or a valid `x-api-key`, for any wallet.
-    - Products: **Flex** (price-liquidated, `/v1/quote`, `/v1/tx/open` …) and **Diamond** (fixed term 1–7 days
-      on L1 coins, never sold on price before term end + 24 h: `/v1/quote/diamond`, `/v1/tx/diamond/*`). Loan
+    - Products: **Flex** (price-liquidated, `/v1/quote`, `/v1/tx/open` …) and **Diamond** (fixed term 1–7 days,
+      off at launch, never sold on price before term end + 24 h: `/v1/quote/diamond`, `/v1/tx/diamond/*`). Loan
       views carry `product: flex | diamond`. Diamond field names are fixed: `maxLtvBps` (the LTV cap open_diamond
       applies), `feeBps7d` / `feeMinLamports` (DiamondMarket.fee_bps_7d / fee_min_lamports, as the program names
       them), `repayLamports` (on a quote: owed at term = principal; on a loan: owed now, grace fee and default
@@ -433,7 +433,7 @@ paths:
   /v1/tokens/{ca}:
     get:
       tags: [markets]
-      summary: Token lookup by CA (or pasted pump.fun/GMGN/Axiom/DexScreener URL); eligibility, tier and terms
+      summary: Token lookup by CA (or pasted pump.fun/GMGN/Axiom/DexScreener URL); eligibility and terms
       description: Works for any mint. Unlisted or ineligible coins return `eligible=false` with every failing gate.
       parameters:
         - name: ca
@@ -463,7 +463,7 @@ paths:
         - { name: collateral, in: query, schema: { $ref: '#/components/schemas/U64' } }
         - { name: principal, in: query, schema: { $ref: '#/components/schemas/U64' } }
         - { name: amount, in: query, description: 'alias of collateral (SPEC §8.4)', schema: { $ref: '#/components/schemas/U64' } }
-        - { name: term, in: query, required: true, description: 'days, 1–30; a term the tier does not offer (L1 1/3/7/14/30, L2 1/3/7/14) is answered 200 with blocker TERM_NOT_OFFERED, and /v1/tx/open refuses it with 409', schema: { type: integer, minimum: 1, maximum: 30 } }
+        - { name: term, in: query, required: true, description: 'days, 1–30; a term the market does not offer (the terms are 1/3/7/14/30 days, up to the market''s max term) is answered 200 with blocker TERM_NOT_OFFERED, and /v1/tx/open refuses it with 409', schema: { type: integer, minimum: 1, maximum: 30 } }
         - { name: wallet, in: query, description: 'optional; adds the one-loan-per-coin check and counts tokens already in the next loan vault (M-3). The per-wallet cap bounds each loan''s principal alone, so it applies with or without a wallet', schema: { $ref: '#/components/schemas/Pubkey' } }
       responses:
         '200':
@@ -1392,7 +1392,7 @@ paths:
         Every number is the live quote at the coin's usable balance: the same LTV limit and caps open_loan enforces
         (shared per-coin cap, Flex manipulation cap, collateral room, pool caps), never balance × LTV. Coins the
         program would refuse are in `ineligible` with the reasons. Diamond is reported per coin with why it is or isn't
-        available (L1, 90 days past graduation, enabled on the market).
+        available (Diamond is off at launch; when on, it needs Diamond enabled on the market).
       parameters:
         - { name: wallet, in: path, required: true, schema: { $ref: '#/components/schemas/Pubkey' } }
       responses:
@@ -1461,7 +1461,7 @@ paths:
       tags: [site]
       summary: Crash Simulator. Real pump-coin dumps replayed for one Flex and one Diamond loan
       description: |
-        Historical dumps from the risk backtest (coins that qualified for a LUG tier at entry), replayed through
+        Historical dumps from the risk backtest (coins from the research dataset), replayed through
         @vouch/core: Flex origination, caps, oracle, keeper decisions and liquidations; Diamond maturity, default,
         braked slices at ≥ the payoff floor, auction, surrender to insurance and recovery, and the waterfall
         (program 05e0e3f). Computed on first request and cached per collateral size.
@@ -1510,7 +1510,7 @@ paths:
       summary: Every open Flex and Diamond loan, team wallets included, riskiest first
       description: |
         Flex value / LTV are the loan view's health numbers (its share of the market's valuation EV, debt with accrued
-        interest); warn / LT / LT-full are the tier's. Diamond value is collateral × p_mid against what repays it now (grace
+        interest); warn / LT / LT-full are the market's. Diamond value is collateral × p_mid against what repays it now (grace
         fee and default penalty included); Diamond has no price thresholds (null) and `graceEndsAt` is when it can be marked
         defaulted. Diamond loans count while owing or while a surrendered lot still has recovery sales left.
       security: [{ opsAccess: [] }]
@@ -2295,7 +2295,7 @@ paths:
       tags: [alerts]
       summary: Create a rule (max 20 per account)
       description: >-
-        400 VALIDATION (bad input; ltv_above thresholdBps outside warn − 1500 … lt − 100 of the loan's tier),
+        400 VALIDATION (bad input; ltv_above thresholdBps outside warn − 1500 … lt − 100 of the loan's market terms),
         400 NOT_FLEX (ltv_above on a Diamond loan), 404 (loan not on this account, or mcap_*/dev_sold on an unlisted
         coin), 404 FEATURE_OFF (dev_sold while feature:dev_sell is off), 409 RULE_LIMIT (the 21st rule).
       security: [{ session: [] }]
@@ -2778,7 +2778,7 @@ components:
         creator: { $ref: '#/components/schemas/Pubkey' }
         eligible: { type: boolean }
         listed: { type: boolean }
-        tier: { type: [string, 'null'], enum: [L1, L2, null] }
+        tier: { oneOf: [{ $ref: '#/components/schemas/Tier' }, { type: 'null' }] }
         graduated: { type: boolean }
         feeMode: { type: string, enum: [normal, holder_reward, cashback] }
         sharingConfig:
@@ -2818,7 +2818,7 @@ components:
     Pubkey: { type: string, pattern: '^[1-9A-HJ-NP-Za-km-z]{32,44}$' }
     U64: { type: string, pattern: '^[0-9]+$', description: 'u64 decimal string' }
     U128: { type: string, pattern: '^[0-9]+$', description: 'u128 decimal string' }
-    Tier: { type: string, enum: [L1, L2] }
+    Tier: { type: string, enum: ['0'], description: "the program's tier byte (Market.tier) as a decimal string; the program has one terms set (core TIER), so every market is '0'" }
     TermDays: { type: integer, enum: [1, 3, 7, 14, 30] }
     Tranche: { type: string, enum: [senior, junior] }
     MarketStatus: { type: string, enum: [active, reduce_only, frozen] }
@@ -2897,7 +2897,7 @@ components:
         SCREENING_UNAVAILABLE, SELF_REPAY_RAISES_LTV, SIG_MISMATCH, SOL_PRICE_UNAVAILABLE, STALE_ORACLE, TAPE_FULL, TAPE_IP_LIMIT, TARGET_TOO_CLOSE, TRIGGER_OUT_OF_RANGE, UNSAFE_URL, WALLET_LINKED, WALLET_TAKEN,
         WEBHOOKS_UNCONFIGURED, WEBHOOK_DISABLED, WEBHOOK_LIMIT, ORIGIN_NOT_ALLOWED, ENDPOINT_NOT_FOUND, INVALID_JSON, PAYLOAD_TOO_LARGE, BAD_BODY, KV_UNAVAILABLE, DB_UNAVAILABLE,
         MARKET_NOT_ACTIVE, MARKET_HELD, NOT_SEASONED, TOO_YOUNG, PRICE_DEVIATION, INELIGIBLE, NOT_SELLABLE, BELOW_MIN_PRINCIPAL, TOKEN_CAP, COLLATERAL_CAP, MANIPULATION_CAP, WALLET_CAP, LOAN_CAP,
-        GROWTH_WINDOW, UTILIZATION, JUNIOR_COVER, BOOK_CAP, QUEUE, POOL_LIQUIDITY, ONE_LOAN_PER_MINT, CLOSE_REPAID_LOAN, LP_NOT_LOCKED, FEES_EXCEED_PRINCIPAL, DIAMOND_DISABLED, DIAMOND_TIER, DIAMOND_BOOK_CAP, DIAMOND_FEE, KEEPERS_DOWN]
+        GROWTH_WINDOW, UTILIZATION, JUNIOR_COVER, BOOK_CAP, QUEUE, POOL_LIQUIDITY, FRESH_BUDGET, ONE_LOAN_PER_MINT, CLOSE_REPAID_LOAN, LP_NOT_LOCKED, FEES_EXCEED_PRINCIPAL, DIAMOND_DISABLED, DIAMOND_TIER, DIAMOND_BOOK_CAP, DIAMOND_FEE, KEEPERS_DOWN]
     BlockerCode:
       type: string
       description: |
@@ -2910,14 +2910,14 @@ components:
           extend are never blocked by it.
         - MARKET_HELD: holdReason (low_activity, price_check, …, or null), holdUntil; for low_activity also
           volume24hUsd (null when unmeasured), thresholdUsd, days
-        - TOO_YOUNG: tier, minAgeDays, graduatedAt
+        - NOT_SEASONED, TOO_YOUNG, DIAMOND_TOO_YOUNG: retired (the program has no seasoning or coin-age gate); never sent
         - TERM_NOT_OFFERED: tier, termsDays
         - CLOSE_REPAID_LOAN: loan, product (flex | diamond). The wallet's lock on this coin is held by a repaid (paid off
           or liquidated) loan that is not closed yet; build POST /v1/tx/close (flex) or /v1/tx/diamond/close for that
           loan to release it. ONE_LOAN_PER_MINT is for a lock held by a loan that still owes.
-        - BELOW_MIN_PRINCIPAL: minLamports
+        - BELOW_MIN_PRINCIPAL: minLamports, minSol (the program's minimum loan, in SOL)
         - INELIGIBLE: jumpBoundBps
-        - DIAMOND_TIER: tier; DIAMOND_TOO_YOUNG: minAgeDays
+        - DIAMOND_TIER: tier
         - SCREEN_FAILED: reason (the screener's English text)
         - SCREEN_R_GATE: poolSol, minSol; SCREEN_AGE: days, minDays; SCREEN_SEASONING: hours, minHours, minSol (listed coins:
           the program's clock starts at list_market); SCREEN_ACTIVITY / SCREEN_ACTIVITY_UNKNOWN: volume24hUsd, minVolumeUsd;
@@ -2990,7 +2990,7 @@ components:
 
     TierTerms:
       type: object
-      description: "Loan terms. On a listed market: its tier's program constants with the market's own ltv0Bps / warnBps / ltBps / ltFullBps (Market.ltv0_bps … lt_full_bps; a market may be listed or raised below its tier's lines, and the keeper liquidates at these). For an unlisted coin: the proposed tier's defaults (SPEC §3.2)"
+      description: "Loan terms. On a listed market: the program's terms with the market's own ltv0Bps / warnBps / ltBps / ltFullBps (Market.ltv0_bps … lt_full_bps; a market may be listed or raised below the default lines, and the keeper liquidates at these). For an unlisted coin: the default terms (owner spec 2026-12-14). `tier` is always \"0\", the one terms set"
       properties:
         tier: { $ref: '#/components/schemas/Tier' }
         ltv0Bps: { type: integer }
@@ -3006,9 +3006,9 @@ components:
         minPrincipalLamports: { $ref: '#/components/schemas/U64' }
         liquidationFrequency:
           type: object
-          description: share of loans liquidated in the backtest (10 §5); shown at borrow time
+          description: share of loans liquidated in the backtest (10 §5); the one terms set has no backtest figure yet, so both are null
           properties:
-            d7: { type: [number, 'null'], description: null when no tier-specific backtest number exists }
+            d7: { type: [number, 'null'] }
             d30: { type: [number, 'null'] }
 
     EligibilityGate:
@@ -3037,9 +3037,9 @@ components:
         status: { $ref: '#/components/schemas/MarketStatus' }
         pool: { $ref: '#/components/schemas/Pubkey', description: canonical PumpSwap pool }
         terms: { $ref: '#/components/schemas/TierTerms' }
-        ltv0EffBps: { type: integer, description: 'insider_factor · min(LTV0, JB)' }
+        ltv0EffBps: { type: integer, description: 'min(LTV0, JB), JB only when insiderBps ≥ 10% (risk::ltv0_eff)' }
         insiderBps: { type: integer }
-        insiderFactorBps: { type: integer }
+        insiderFactorBps: { type: integer, description: 'always 10000: the program has no insider factor' }
         jumpBoundBps: { type: [integer, 'null'] }
         graduatedAt: { type: string, format: date-time }
         inGateSince: { type: [string, 'null'], format: date-time }
@@ -3194,14 +3194,13 @@ components:
         manipulation: { $ref: '#/components/schemas/ManipulationCaps' }
         protectionBounds: { oneOf: [{ $ref: '#/components/schemas/ProtectionBounds' }, { type: 'null' }], description: 'open_loan band (spot + oracle prior + stable); null when no price is known' }
         rebateLamports: { $ref: '#/components/schemas/U64', description: 'referral rebate this open would accrue (10% of the origination fee); 0 without attribution' }
-        defaultPrincipal: { $ref: '#/components/schemas/U64', description: 'the borrow amount a client starts at: half of maxPrincipal (floor), never below the 0.1 SOL minimum loan; a max under the minimum stays the max (blockers say why)' }
+        defaultPrincipal: { $ref: '#/components/schemas/U64', description: 'the borrow amount a client starts at: half of maxPrincipal (floor), never below the minimum loan (core LOAN.minPrincipalLamports); a max under the minimum stays the max (blockers say why)' }
         autoSell:
           type: object
           description: |
-            The whole-sale line (the market's LT_full) for this quote: the whole loan sells once the collateral value falls
-            to the debt at term end ÷ LT_full. Drops are from today's price, value moving with price; computed at each
-            principal's own APR. Core `autoSellDropBps(principal, collateralValueLamports, { aprBps, termDays,
-            fullSaleLtvBps })` gives the same number for any principal.
+            The sale line for this quote. Drops are from today's p_mid to the program's sale trigger (`risk::trigger_price`,
+            core `triggerPrice`): the price at which a loan of that principal on these tokens reaches the market's LT and is
+            sold whole. triggerValueLamports / fullSaleFactorBps restate LT_full at the debt at term end.
           required: [triggerValueLamports, fullSaleFactorBps, fullSaleLtvBps, collateralValueLamports, dropBpsAtPrincipal, dropBpsAtMax, dropBpsAtDefault]
           properties:
             triggerValueLamports: { $ref: '#/components/schemas/U64', description: 'collateral value at which the whole sale starts, for this principal (debt at term end × fullSaleFactorBps / 1e4)' }
@@ -3217,32 +3216,45 @@ components:
       type: object
       description: |
         "How much can I get" for the `collateral` / `amount` asked (present only when one is given; cached 5 s per mint,
-        amount and term; wallet-independent). The sale is core `quoteSell` on the coin's pool at its live fees, valued as
-        the program values collateral (out after the LP fee clamped to the pool's real SOL, then protocol and creator
-        fees), never spot × amount. `borrowLamports` is the quote's max principal for that amount less the origination
-        fee, 0 when the program would refuse it (the quote's blockers say why).
-      required: [amount, supply, supplyBps, saleLamports, priceImpactBps, borrowLamports, autoSellPrice, autoSellMcapUsd, ladder]
+        amount and term; wallet-independent). Every figure is core `borrowQuote` (the program's `risk::quote_borrow` plus
+        the pool-level caps open_loan checks): `saleLamports` is its exit (what the pool pays now for these tokens, pro
+        rata of the coin's whole Flex collateral after them, worst creator fee), `priceImpactBps` its impact against
+        amount × p_mid (fees included), `borrowLamports` its capped max borrow less the origination fee, 0 when the program
+        or the market's gates would refuse it (the quote's blockers say why).
+      required: [amount, supply, supplyBps, saleLamports, priceImpactBps, borrowLamports, capReason, autoSellPrice, autoSellMcapUsd, ladder]
       properties:
         amount: { $ref: '#/components/schemas/U64', description: raw token units }
         supply: { $ref: '#/components/schemas/U64', description: "the coin's supply basis (raw units)" }
         supplyBps: { type: integer, description: amount ÷ supply, bps }
-        saleLamports: { $ref: '#/components/schemas/U64', description: 'what the bag sells for now, after price impact and pool fees' }
-        priceImpactBps: { type: integer, description: "the sale's gross out against amount × the pool's mid price" }
-        borrowLamports: { $ref: '#/components/schemas/U64', description: 'SOL the loan pays out for this amount (max principal − origination fee); 0 when refused' }
-        autoSellPrice: { type: [number, 'null'], description: 'SOL per whole token at which the whole loan sells (LT_full at the max principal''s debt at term end); null when borrowLamports is 0' }
+        saleLamports: { $ref: '#/components/schemas/U64', description: 'borrowQuote.exitLamports: what the pool pays now for these tokens' }
+        priceImpactBps: { type: integer, description: 'borrowQuote.impactBps: price impact plus fees against amount × p_mid (rounded up)' }
+        borrowLamports: { $ref: '#/components/schemas/U64', description: 'SOL the loan pays out: min(borrowQuote.maxBorrowLamports, the quote''s maxPrincipal, which also holds the pool headroom open_loan checks) − origination fee; 0 when refused' }
+        capReason: { $ref: '#/components/schemas/BorrowCapReason' }
+        autoSellPrice: { type: [number, 'null'], description: 'SOL per whole token at which the whole loan sells: the program trigger price (core triggerPrice) at that principal; null when borrowLamports is 0' }
         autoSellMcapUsd: { type: [number, 'null'], description: 'the same as a market cap in USD; null when nothing can be borrowed or SOL/USD is unknown' }
         ladder:
           type: array
           description: the same for 0.1%, 0.5%, 1%, 2% and 5% of supply
           items:
             type: object
-            required: [supplyBps, amount, saleLamports, priceImpactBps, borrowLamports]
+            required: [supplyBps, amount, saleLamports, priceImpactBps, borrowLamports, capReason]
             properties:
               supplyBps: { type: integer, enum: [10, 50, 100, 200, 500] }
               amount: { $ref: '#/components/schemas/U64' }
               saleLamports: { $ref: '#/components/schemas/U64' }
               priceImpactBps: { type: integer }
               borrowLamports: { $ref: '#/components/schemas/U64' }
+              capReason: { $ref: '#/components/schemas/BorrowCapReason' }
+
+    BorrowCapReason:
+      type: string
+      enum: [ltv, coin_cap, pool_equity, per_loan, fresh_budget, pool]
+      description: |
+        Which limit binds borrowLamports (core `BorrowCapReason`, plus `pool`): ltv = the LTV limit itself; coin_cap = the
+        coin's Flex cap (k·f_a·R_locked and the shared per-coin cap); pool_equity = per-coin debt ≤ 7.5% of pool equity;
+        per_loan = one loan ≤ 25% of the coin's cap and ≤ Config.max_loan; fresh_budget = a young coin (< 7 d since
+        graduation): Pool.young_debt + principal ≤ the spendable FreshBudget; pool = the pool headroom open_loan checks
+        (idle SOL, utilization cap, book cap, insurance ≥ 45% of the insured book, junior floor, wallet share).
 
     ProtectionBounds:
       type: object
@@ -3319,7 +3331,7 @@ components:
         borrower: { $ref: '#/components/schemas/Pubkey' }
         mint: { $ref: '#/components/schemas/Pubkey' }
         symbol: { type: string }
-        tier: { type: string, enum: [L1] }
+        tier: { $ref: '#/components/schemas/Tier' }
         status: { $ref: '#/components/schemas/DiamondLoanStatus', description: '`grace`: active past termEnd, before the default is marked' }
         collateral: { $ref: '#/components/schemas/U64', description: 'tokens in the loan vault now: default/recovery sales and close_diamond take them out (0 once closed)' }
         principal: { $ref: '#/components/schemas/U64', description: remaining debt }
@@ -3347,7 +3359,7 @@ components:
       type: object
       description: >-
         The program's per-coin manipulation caps (program docs/oracle-attack.md). open_loan refuses debt
-        above k·f_a·R_locked, market collateral whose spot value exceeds that / tier LTV0
+        above k·f_a·R_locked, market collateral whose spot value exceeds that / the market's LTV0
         (blocker MANIPULATION_CAP) and pools with more than 1% of their LP outstanding (LP_NOT_LOCKED).
         Forced sales (liquidations, auction fills, ADL/SL) share the sale window.
       properties:
@@ -3408,7 +3420,7 @@ components:
             - $ref: '#/components/schemas/LoanEvent'
             - type: 'null'
         withdrawableTokens: { $ref: '#/components/schemas/U64', description: 'most collateral withdraw_collateral accepts now (debt in 60 s ≤ max_principal at today''s origination price)' }
-        withdrawBlocker: { type: [string, 'null'], description: 'PAUSED | BAD_STATUS | BREACHED | MARKET_NOT_ACTIVE | MARKET_HELD | RESERVE_TOO_LOW | NOT_SEASONED | TOO_YOUNG | PRICE_DEVIATION | COLLATERAL_CAP | INELIGIBLE | NOT_SELLABLE, else null (a stale oracle is not a blocker: the tx carries `crank`)' }
+        withdrawBlocker: { type: [string, 'null'], description: 'PAUSED | BAD_STATUS | BREACHED | MARKET_NOT_ACTIVE | MARKET_HELD | RESERVE_TOO_LOW | PRICE_DEVIATION | COLLATERAL_CAP | INELIGIBLE | NOT_SELLABLE, else null (a stale oracle is not a blocker: the tx carries `crank`)' }
         payoffTarget:
           description: "set when the loan's TP rule would clear the debt at its trigger (recomputed with §2), else null"
           oneOf: [{ $ref: '#/components/schemas/PayoffTarget' }, { type: 'null' }]
@@ -3830,7 +3842,7 @@ components:
               diamond: { $ref: '#/components/schemas/DiamondScan' }
     DiamondScan:
       type: object
-      description: "Diamond for this coin: with Diamond off (features.diamond false, the launch default) every coin reads DIAMOND_DISABLED. On: L1, the L1 minimum age since graduation and enabled on the market, then the exact Diamond quote at the bag clamped to the market's collateral cap (longest term). Otherwise the reasons."
+      description: "Diamond for this coin: with Diamond off (features.diamond false, the launch default) every coin reads DIAMOND_DISABLED. On: enabled on the market, then the exact Diamond quote at the bag clamped to the market's collateral cap (longest term). Otherwise the reasons."
       properties:
         eligible: { type: boolean }
         maxBorrowLamports: { oneOf: [{ $ref: '#/components/schemas/U64' }, { type: 'null' }] }
@@ -3948,9 +3960,9 @@ components:
         qualified:
           type: object
           properties:
-            flex: { type: object, properties: { tier: { type: string, enum: [L1, L2] }, rule: { type: string } } }
-            diamond: { type: [object, 'null'], properties: { tier: { type: string, const: L1 }, rule: { type: string } } }
-            diamondReason: { type: [string, 'null'], description: why Diamond was not available at the dump }
+            flex: { type: object, properties: { rule: { type: string, description: the one terms set every coin is lent under (owner spec 2026-12-14) } } }
+            diamond: { type: [object, 'null'], properties: { rule: { type: string } } }
+            diamondReason: { type: [string, 'null'], description: set when Diamond was not offered on this coin (Diamond is off at launch) }
         flex: { $ref: '#/components/schemas/ReplayHeadline' }
         diamond: { oneOf: [{ $ref: '#/components/schemas/ReplayHeadline' }, { type: 'null' }] }
     ReplayEvent:
@@ -3975,7 +3987,6 @@ components:
       required: [product, open, notOpenedReason, events, outcome, assumptions]
       properties:
         product: { type: string, enum: [flex, diamond] }
-        tier: { type: string, enum: [L1, L2] }
         defaultTs: { type: [integer, 'null'] }
         open: { type: [object, 'null'] }
         notOpenedReason: { type: [string, 'null'] }
@@ -4532,7 +4543,7 @@ components:
         spendableLamports: { $ref: '#/components/schemas/U64' }
         targetLamports: { $ref: '#/components/schemas/U64' }
         coverageBps: { type: integer }
-        capacityGate: { type: object, properties: { bookLamports: { $ref: '#/components/schemas/U64' }, limitLamports: { $ref: '#/components/schemas/U64' }, ok: { type: boolean } } }
+        capacityGate: { type: object, description: 'open_loan: spendable insurance ≥ 45% of the insured book (book − young-coin debt, which FreshBudget backs); limit = spendable × 1e4 / 4500', properties: { bookLamports: { $ref: '#/components/schemas/U64', description: insured book (total principal − young debt) }, limitLamports: { $ref: '#/components/schemas/U64' }, ok: { type: boolean } } }
         flows:
           type: object
           description: per window, lamports by kind (outflows negative; kinds with no flow left out)
