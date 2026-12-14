@@ -3747,9 +3747,10 @@ components:
         listing:
           type: object
           description: the screener's listing rule, from core params (word it from here, not a literal)
-          required: [minMcapUsd]
+          required: [minMcapUsd, ltv0Bps]
           properties:
             minMcapUsd: { type: number, description: 'a coin needs at least this market cap (USD) to be listed (core MCAP.minUsd)' }
+            ltv0Bps: { type: integer, description: 'the LTV0 a coin is listed at (LUG_LISTING_LTV0_BPS, default 7000, at most the tier 8300); a listed market carries its own terms.ltv0Bps' }
         reserves:
           type: object
           description: Proof of reserves (GET /v1/stats/reserves)
