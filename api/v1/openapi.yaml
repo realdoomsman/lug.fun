@@ -481,7 +481,7 @@ paths:
   /v1/quote/diamond:
     get:
       tags: [quote]
-      summary: Diamond (fixed-term) borrow quote, exact to open_diamond (read-only)
+      summary: Diamond (fixed-term) borrow quote, off at launch (404 FEATURE_OFF while feature:diamond is off); exact to open_diamond (read-only)
       description: |
         Same inputs as `/v1/quote` with `termDays` (1 … the market's `diamond.maxTermDays`). `maxPrincipal` is what
         open_diamond accepts now (LTV cap at P_orig, shared debt cap, Diamond book cap, ≤ 2 × spendable insurance,
