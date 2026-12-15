@@ -2887,7 +2887,8 @@ components:
         - PROTECTION_OUT_OF_BOUNDS: errors
         - any BlockerCode: blockers (CLOSE_REPAID_LOAN also loan, product: the repaid loan to close first)
         Generic codes: VALIDATION (400, input shape; the English message names the field), UNAUTHORIZED (401),
-        FORBIDDEN (403), INSUFFICIENT_FUNDS (409), INTERNAL (500). A stale oracle is never an error (the tx response
+        FORBIDDEN (403), INSUFFICIENT_FUNDS (409), INTERNAL (500); DB_UNAVAILABLE / RPC_UNAVAILABLE (503, Retry-After:
+        the database or every Solana RPC is briefly unreachable; retry). A stale oracle is never an error (the tx response
         carries `crank`); FEATURE_OFF is a 404 while a feature flag is off, and a 503 from /v1/tx/relay when no relayer
         is configured.
       enum: [VALIDATION, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, INSUFFICIENT_FUNDS, INTERNAL, INVALID_ADDRESS, INVALID_INTEGER, INTEGER_OVERFLOW, OUT_OF_RANGE, NOT_ONE_OF, BAD_LINK, AMOUNT_REQUIRED, ZERO_COLLATERAL,
@@ -2895,7 +2896,7 @@ components:
         INSUFFICIENT_SOL, INTENT_EXPIRED, INTENT_NOT_OPEN, KEEPER_ONLY, KEY_LIMIT, LISTINGS_NOT_FOUND, LISTINGS_UNPARSEABLE, LOAN_CLOSED, MAX_PAY_EXCEEDED, METHOD_NOT_ALLOWED, MOVE_NOT_ALLOWED, MOVE_TOO_LARGE, NOT_BORROWER, NOT_FLEX,
         NOT_INDEXED, NOT_LISTED, NOT_VOUCH_IX, NO_REQUEST, OPS_FORBIDDEN, PRIVY_TAKEN, PROTECTION_OUT_OF_BOUNDS, PROTECTION_TRIGGER_TOO_CLOSE, RATE_LIMITED, RE_WEIGH_NO_GAIN, RULE_LIMIT, SANCTIONED, SCOPE,
         SCREENING_UNAVAILABLE, SELF_REPAY_RAISES_LTV, SIG_MISMATCH, SOL_PRICE_UNAVAILABLE, STALE_ORACLE, TAPE_FULL, TAPE_IP_LIMIT, TARGET_TOO_CLOSE, TRIGGER_OUT_OF_RANGE, UNSAFE_URL, WALLET_LINKED, WALLET_TAKEN,
-        WEBHOOKS_UNCONFIGURED, WEBHOOK_DISABLED, WEBHOOK_LIMIT, ORIGIN_NOT_ALLOWED, ENDPOINT_NOT_FOUND, INVALID_JSON, PAYLOAD_TOO_LARGE, BAD_BODY, KV_UNAVAILABLE, DB_UNAVAILABLE,
+        WEBHOOKS_UNCONFIGURED, WEBHOOK_DISABLED, WEBHOOK_LIMIT, ORIGIN_NOT_ALLOWED, ENDPOINT_NOT_FOUND, INVALID_JSON, PAYLOAD_TOO_LARGE, BAD_BODY, KV_UNAVAILABLE, DB_UNAVAILABLE, RPC_UNAVAILABLE,
         MARKET_NOT_ACTIVE, MARKET_HELD, NOT_SEASONED, TOO_YOUNG, PRICE_DEVIATION, INELIGIBLE, NOT_SELLABLE, BELOW_MIN_PRINCIPAL, TOKEN_CAP, COLLATERAL_CAP, MANIPULATION_CAP, WALLET_CAP, LOAN_CAP,
         GROWTH_WINDOW, UTILIZATION, JUNIOR_COVER, BOOK_CAP, QUEUE, POOL_LIQUIDITY, FRESH_BUDGET, ONE_LOAN_PER_MINT, CLOSE_REPAID_LOAN, LP_NOT_LOCKED, FEES_EXCEED_PRINCIPAL, DIAMOND_DISABLED, DIAMOND_TIER, DIAMOND_BOOK_CAP, DIAMOND_FEE, KEEPERS_DOWN]
     BlockerCode:
@@ -3436,7 +3437,10 @@ components:
               type: array
               description: newest first (ts desc, then slot desc, then index desc)
               items: { $ref: '#/components/schemas/LoanEvent' }
-            market: { $ref: '#/components/schemas/Market' }
+            market:
+              description: null while the Solana RPC is unavailable (stale)
+              oneOf: [{ $ref: '#/components/schemas/Market' }, { type: 'null' }]
+            stale: { type: boolean, description: 'true when the RPC was unavailable: the indexed loan without its live market state (no health; header X-Lug-Stale: market)' }
     LoanEvent:
       type: object
       properties:
@@ -3747,10 +3751,11 @@ components:
         listing:
           type: object
           description: the screener's listing rule, from core params (word it from here, not a literal)
-          required: [minMcapUsd, ltv0Bps]
+          required: [minMcapUsd, ltv0Bps, ltBps]
           properties:
             minMcapUsd: { type: number, description: 'a coin needs at least this market cap (USD) to be listed (core MCAP.minUsd)' }
             ltv0Bps: { type: integer, description: 'the LTV0 a coin is listed at (LUG_LISTING_LTV0_BPS, default 7000, at most the tier 8300); a listed market carries its own terms.ltv0Bps' }
+            ltBps: { type: integer, description: 'the sale line (LT = LT_full) a coin is listed at (LUG_LISTING_LT_BPS, default 8500, at most the tier 9000); a listed market carries its own terms.ltBps / ltFullBps' }
         reserves:
           type: object
           description: Proof of reserves (GET /v1/stats/reserves)
