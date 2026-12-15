@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Security and bug bounty · LUG</title>
-<meta name="description" content="How to report a bug in LUG, what is in scope, and safe harbor for good-faith research.">
+<meta name="description" content="How to report a bug in LUG, what is in scope, and our promise to good-faith researchers.">
 <link rel="canonical" href="https://lug.fun/security/">
 <link rel="alternate" hreflang="en" href="https://lug.fun/security/">
 <link rel="alternate" hreflang="zh-CN" href="https://lug.fun/zh/security/">
@@ -23,7 +23,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;self&#39;; style-src &#39;self&#39; &#39;unsafe-inline&#39;; img-src &#39;self&#39; data:; font-src &#39;self&#39;; media-src &#39;self&#39;; connect-src &#39;self&#39;; manifest-src &#39;self&#39;; object-src &#39;none&#39;; frame-src &#39;none&#39;; worker-src &#39;none&#39;; base-uri &#39;none&#39;; form-action &#39;self&#39;">
 <meta name="vouch-api" content="/api">
 <meta property="og:title" content="Security and bug bounty">
-<meta property="og:description" content="How to report a bug in LUG, what is in scope, and safe harbor for good-faith research.">
+<meta property="og:description" content="How to report a bug in LUG, what is in scope, and our promise to good-faith researchers.">
 <meta property="og:url" content="https://lug.fun/security/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LUG">
@@ -32,7 +32,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Security and bug bounty">
-<meta name="twitter:description" content="How to report a bug in LUG, what is in scope, and safe harbor for good-faith research.">
+<meta name="twitter:description" content="How to report a bug in LUG, what is in scope, and our promise to good-faith researchers.">
 <meta name="twitter:image" content="https://lug.fun/og/p/security.png">
 <meta name="twitter:site" content="@LUGfun">
 
@@ -49,12 +49,12 @@
 <p class="preview-bar" role="note">Preview. LUG is not open yet.</p>
 <header class="nav">
 <a class="nav-mark" href="/" aria-label="LUG"><span class="wm" role="img" aria-label="LUG"><span class="wm-l" aria-hidden="true">L</span><span class="wm-u" aria-hidden="true">U<svg class="wm-h" viewBox="0 0 100 64" aria-hidden="true"><path d="M8.5 64V36A27.5 27.5 0 0 1 36 8.5h28A27.5 27.5 0 0 1 91.5 36v28" fill="none" stroke="currentColor" stroke-width="17"/></svg></span><span class="wm-x" aria-hidden="true">G</span></span></a>
-<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav>
+<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav>
 <div class="nav-right">
 <details class="nav-lang"><summary>EN<span class="sr"> · English</span> <span aria-hidden="true">▾</span></summary><nav aria-label="Language" data-langs><a href="/security/" hreflang="en" lang="en" data-lang="en" data-offer="This page is also in English." data-switch="Switch" aria-current="true">English</a><a href="/zh/security/" hreflang="zh-CN" lang="zh-CN" data-lang="zh" data-offer="本页也有中文版本。" data-switch="切换">中文</a><a href="/ko/security/" hreflang="ko" lang="ko" data-lang="ko" data-offer="이 페이지는 한국어로도 있다." data-switch="바꾸기">한국어</a><a href="/ru/security/" hreflang="ru" lang="ru" data-lang="ru" data-offer="Эта страница есть и на языке: Русский." data-switch="Переключить">Русский</a><a href="/tr/security/" hreflang="tr" lang="tr" data-lang="tr" data-offer="Bu sayfanın Türkçe sürümü de var." data-switch="Geç">Türkçe</a><a href="/es/security/" hreflang="es-419" lang="es-419" data-lang="es" data-offer="Esta página también está en Español." data-switch="Cambiar">Español</a><a href="/pt/security/" hreflang="pt-BR" lang="pt-BR" data-lang="pt" data-offer="Esta página também está em Português." data-switch="Trocar">Português</a><a href="/vi/security/" hreflang="vi" lang="vi" data-lang="vi" data-offer="Trang này cũng có bằng Tiếng Việt." data-switch="Chuyển">Tiếng Việt</a></nav></details>
 
 <a class="btn btn--app" href="https://app.lug.fun">Open app</a>
-<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav></details>
+<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav></details>
 </div>
 </header>
 <main id="main">
@@ -77,7 +77,7 @@
 <div class="pg-sec-body"><ul class="list"><li>Pump.fun and PumpSwap programs, the Solana runtime, Squads, wallets and Privy.</li><li>Market risk the program allows by design: price drops and sales working as documented.</li><li>Attacks that need a key we hold, unless that key can do more than the program says it can.</li><li>Findings we have already published.</li><li>Social engineering, phishing, denial of service, spam, typos and missing headers without an exploit.</li><li>Any testing on mainnet. Use devnet or a local fork.</li></ul></div>
 </section>
 <section class="pg-sec" id="harbor" aria-labelledby="harbor-h">
-<div class="pg-sec-head"><h2 class="sign2" id="harbor-h">SAFE HARBOR</h2></div>
+<div class="pg-sec-head"><h2 class="sign2" id="harbor-h">GOOD-FAITH RESEARCH</h2></div>
 <div class="pg-sec-body"><ul class="list"><li>If you act in good faith and follow these rules, we treat your research as authorised and will not take legal action against you.</li><li>Don’t touch funds or data that aren’t yours beyond what you need to show the bug. Don’t disrupt the service for others.</li><li>Give us time to fix it. Don’t disclose until a fix is live or 90 days have passed, whichever comes first.</li></ul></div>
 </section>
 <section class="pg-sec" id="rewards" aria-labelledby="rewards-h">

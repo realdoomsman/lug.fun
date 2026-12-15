@@ -41,12 +41,12 @@
 <p class="preview-bar" role="note">Preview. LUG is not open yet.</p>
 <header class="nav">
 <a class="nav-mark" href="/" aria-label="LUG"><span class="wm" role="img" aria-label="LUG"><span class="wm-l" aria-hidden="true">L</span><span class="wm-u" aria-hidden="true">U<svg class="wm-h" viewBox="0 0 100 64" aria-hidden="true"><path d="M8.5 64V36A27.5 27.5 0 0 1 36 8.5h28A27.5 27.5 0 0 1 91.5 36v28" fill="none" stroke="currentColor" stroke-width="17"/></svg></span><span class="wm-x" aria-hidden="true">G</span></span></a>
-<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav>
+<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav>
 <div class="nav-right">
 
 
 <a class="btn btn--app" href="https://app.lug.fun">Open app</a>
-<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav></details>
+<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav></details>
 </div>
 </header>
 <main id="main">
@@ -75,7 +75,7 @@ curl -s localhost:4001/health                 # {&#34;status&#34;:&#34;ok&#34;,&
 </tr>
 <tr>
 <td><code>MockWaxL1111111111111111111111111111111pump</code></td>
-<td><code>$WAX</code>, eligible (Diamond terms too, served only with <code>VOUCH_MOCK_FEATURES=all</code>)</td>
+<td><code>$WAX</code>, eligible</td>
 </tr>
 <tr>
 <td><code>MockSeaL2222222222222222222222222222222pump</code></td>
@@ -99,7 +99,7 @@ curl -s localhost:4001/health                 # {&#34;status&#34;:&#34;ok&#34;,&
 <p>Paste a mint or a pump.fun / GMGN / Axiom / DexScreener link:</p>
 <pre tabindex="0"><code class="language-sh">curl -s 'http://localhost:4001/v1/tokens/MockWaxL1111111111111111111111111111111pump'</code></pre>
 <p><code>data.eligible</code> and <code>data.gates[]</code> say whether the coin can be borrowed against and why (or why not).</p>
-<h2 id="3-quote-a-flex-loan">3. Quote a Flex loan</h2>
+<h2 id="3-quote-a-loan">3. Quote a loan</h2>
 <p>Ask for 1 SOL (<code>principal</code>, lamports) for 7 days; the API solves the collateral:</p>
 <pre tabindex="0"><code class="language-sh">curl -s 'http://localhost:4001/v1/quote?mint=MockWaxL1111111111111111111111111111111pump&#38;principal=1000000000&#38;term=7'</code></pre>
 <pre tabindex="0"><code class="language-json">{
@@ -126,8 +126,6 @@ the auto-sale (the loan sells to repay itself); <code>blockers</code> is empty, 
 after price impact, the SOL the loan pays out, the auto-sell price, and a 0.1–5% of supply ladder) and <code>autoSell</code>
 (the price drop that sells the whole loan, at your amount, at the max and at the default half of the max):</p>
 <pre tabindex="0"><code class="language-sh">curl -s 'http://localhost:4001/v1/quote?mint=MockWaxL1111111111111111111111111111111pump&#38;amount=1000000000000&#38;term=7'</code></pre>
-<p>Diamond (fixed term) is off at launch: <code>/v1/quote/diamond</code> answers 404 <code>FEATURE_OFF</code> (the mock turns it on with
-<code>VOUCH_MOCK_FEATURES=all</code>).</p>
 <h2 id="4-build-the-unsigned-transaction">4. Build the unsigned transaction</h2>
 <pre tabindex="0"><code class="language-sh">curl -s -X POST http://localhost:4001/v1/tx/open \
   -H 'content-type: application/json' \

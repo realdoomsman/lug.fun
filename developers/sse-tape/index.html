@@ -41,19 +41,19 @@
 <p class="preview-bar" role="note">Preview. LUG is not open yet.</p>
 <header class="nav">
 <a class="nav-mark" href="/" aria-label="LUG"><span class="wm" role="img" aria-label="LUG"><span class="wm-l" aria-hidden="true">L</span><span class="wm-u" aria-hidden="true">U<svg class="wm-h" viewBox="0 0 100 64" aria-hidden="true"><path d="M8.5 64V36A27.5 27.5 0 0 1 36 8.5h28A27.5 27.5 0 0 1 91.5 36v28" fill="none" stroke="currentColor" stroke-width="17"/></svg></span><span class="wm-x" aria-hidden="true">G</span></span></a>
-<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav>
+<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav>
 <div class="nav-right">
 
 
 <a class="btn btn--app" href="https://app.lug.fun">Open app</a>
-<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav></details>
+<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav></details>
 </div>
 </header>
 <main id="main">
 <div class="dev">
 <nav class="dev-nav" aria-label="Developers"><p class="dev-nav-t">DEVELOPERS</p><details class="dev-toc"><summary>All 13 pages</summary><div class="dev-sec"><p class="dev-sec-t">Get started</p><ul><li><a href="/developers/">Overview</a></li><li><a href="/developers/quickstart/">Quickstart</a></li><li><a href="/developers/authentication/">Authentication and API keys</a></li><li><a href="/developers/program/">On-chain program</a></li></ul></div><div class="dev-sec"><p class="dev-sec-t">Guides</p><ul><li><a href="/developers/transactions/">Unsigned transactions</a></li><li><a href="/developers/sse-tape/" aria-current="page">SSE tape</a></li><li><a href="/developers/webhooks/">Webhooks <span class="dev-badge">behind a flag</span></a></li><li><a href="/developers/errors/">Errors and rate limits</a></li></ul></div><div class="dev-sec"><p class="dev-sec-t">Tools</p><ul><li><a href="/developers/sdk/">TypeScript SDK <span class="dev-badge">pre-release</span></a></li><li><a href="/developers/mcp/">MCP server</a></li><li><a href="/developers/telegram/">Telegram</a></li><li><a href="/developers/agent-recipes/">AI-agent recipes</a></li></ul></div><div class="dev-sec"><p class="dev-sec-t">Reference</p><ul><li><a href="/developers/reference/">API reference</a></li></ul></div></details></nav>
 <article class="dev-doc"><h1 id="sse-tape-live-loan-events">SSE tape: live loan events</h1>
-<p>The Tape is every loan event on LUG (opens, repays, Flex sales, Diamond defaults, liquidations…) as a public
+<p>The Tape is every loan event on LUG (opens, repays, auto-sales, liquidations…) as a public
 stream. It is what lug.fun shows on its live feed, and it&#39;s the simplest way to react to activity without polling.</p>
 <table tabindex="0">
 <thead>
@@ -84,9 +84,9 @@ data: {&#34;id&#34;:&#34;f299480128&#34;,&#34;cursor&#34;:&#34;f299480128.d29948
 <li><code>: keep-alive</code> comment every 15 s. Treat 45 s of silence as a dead connection.</li>
 <li>Without a cursor you first get the latest 20 rows, then live rows.</li>
 </ul>
-<p><strong>Cursor.</strong> Flex and Diamond events come from two tables, so a cursor is a pair <code>f&lt;flex id&gt;.d&lt;diamond id&gt;</code>
-(e.g. <code>f1042.d77</code>). Resume with the <code>Last-Event-ID</code> header (browsers do this for you) or <code>?after=&lt;cursor&gt;</code>.</p>
-<p><strong>TapeEvent fields:</strong> <code>id</code>, <code>cursor</code>, <code>kind</code>, <code>product</code> (<code>flex</code>|<code>diamond</code>), <code>ts</code>, <code>mint</code>, <code>symbol</code>, <code>loan</code>, <code>sig</code>,
+<p><strong>Cursor.</strong> Each event&#39;s cursor is an opaque string (e.g. <code>f1042.d77</code>). Resume with the <code>Last-Event-ID</code> header
+(browsers do this for you) or <code>?after=&lt;cursor&gt;</code>.</p>
+<p><strong>TapeEvent fields:</strong> <code>id</code>, <code>cursor</code>, <code>kind</code>, <code>product</code> (<code>flex</code>), <code>ts</code>, <code>mint</code>, <code>symbol</code>, <code>loan</code>, <code>sig</code>,
 <code>lamports</code>, <code>tokens</code>, <code>termDays</code>, <code>dropBps</code>, <code>headline</code> (ready-to-post text), <code>card</code> (id for <code>GET /v1/cards/{id}</code>,
 an OG image card), <code>mock</code> (mock mode only).</p>
 <h2 id="browser">Browser</h2>

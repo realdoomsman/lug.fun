@@ -41,12 +41,12 @@
 <p class="preview-bar" role="note">Preview. LUG is not open yet.</p>
 <header class="nav">
 <a class="nav-mark" href="/" aria-label="LUG"><span class="wm" role="img" aria-label="LUG"><span class="wm-l" aria-hidden="true">L</span><span class="wm-u" aria-hidden="true">U<svg class="wm-h" viewBox="0 0 100 64" aria-hidden="true"><path d="M8.5 64V36A27.5 27.5 0 0 1 36 8.5h28A27.5 27.5 0 0 1 91.5 36v28" fill="none" stroke="currentColor" stroke-width="17"/></svg></span><span class="wm-x" aria-hidden="true">G</span></span></a>
-<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav>
+<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav>
 <div class="nav-right">
 
 
 <a class="btn btn--app" href="https://app.lug.fun">Open app</a>
-<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav></details>
+<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav></details>
 </div>
 </header>
 <main id="main">
@@ -116,21 +116,6 @@ oracle, fees, compute budget), simulate it, and tell you what it will do. Three 
 <td>no</td>
 </tr>
 <tr>
-<td><code>/v1/tx/diamond/open</code></td>
-<td><strong>wallet, mint, collateral, principal, termDays</strong> (1–7), maxFee</td>
-<td>yes</td>
-</tr>
-<tr>
-<td><code>/v1/tx/diamond/repay</code></td>
-<td><strong>wallet, loan</strong>, amount (omit = full), closeAfter</td>
-<td>no</td>
-</tr>
-<tr>
-<td><code>/v1/tx/diamond/close</code></td>
-<td><strong>wallet, loan</strong></td>
-<td>no</td>
-</tr>
-<tr>
 <td><code>/v1/tx/deposit</code></td>
 <td><strong>wallet, tranche</strong> (<code>senior</code>|<code>junior</code>), <strong>lamports</strong>, acceptJuniorRisk (true for junior)</td>
 <td>yes</td>
@@ -163,7 +148,7 @@ list (off by default). Exits (repay, close, withdraw) are never blocked.</p>
 </thead>
 <tbody><tr>
 <td><code>kind</code></td>
-<td><code>open</code>, <code>repay</code>, <code>diamond_open</code>, …</td>
+<td><code>open</code>, <code>repay</code>, <code>move</code>, …</td>
 </tr>
 <tr>
 <td><code>transaction</code></td>
@@ -231,18 +216,12 @@ card, and the user&#39;s wallet signs.</li>
 </ol>
 <p>A <code>signUrl</code> carries no authority: anyone who opens it still has to sign with the wallet named in the intent.</p>
 <h2 id="flows">Flows</h2>
-<h3 id="borrow-flex">Borrow (Flex)</h3>
+<h3 id="borrow">Borrow</h3>
 <pre tabindex="0"><code>GET  /v1/tokens/{ca}            eligible? gates
 GET  /v1/quote?mint&#38;principal&#38;term[&#38;wallet]   collateral, receive, APR, liquidation thresholds, blockers
 POST /v1/tx/open                → sign → send</code></pre>
 <p>Pass <code>wallet</code> to the quote to get wallet-specific blockers (<code>ONE_LOAN_PER_MINT</code>, sanctions) before building.
 Protection rules (<code>adl</code>, <code>takeProfit</code>, <code>stopLoss</code>) can be set at open or later with <code>/v1/tx/set-protection</code>.</p>
-<h3 id="diamond-off-at-launch">Diamond (off at launch)</h3>
-<p>Diamond opens are behind <code>features.diamond</code> (GET /v1/status), false at launch: <code>GET /v1/quote/diamond</code>,
-<code>POST /v1/tx/diamond/open</code> and <code>/v1/tx/move</code> / <code>/v1/quote/move</code> with <code>to: diamond</code> answer 404 <code>FEATURE_OFF</code>.
-An existing Diamond loan keeps working: repay with <code>/v1/tx/diamond/repay</code> (omit <code>amount</code> for a full payoff including
-any grace fee; a full repay by the borrower appends <code>close_diamond</code> and returns the coins in the same tx), close
-with <code>/v1/tx/diamond/close</code>, or move it into a loan with <code>/v1/tx/move</code> (<code>to: flex</code>).</p>
 <h3 id="repay">Repay</h3>
 <p><code>POST /v1/tx/repay { wallet, loan }</code>: full repay plus 60 s of interest headroom (over-payment is refunded), and
 <code>close_loan</code> appended so the coins come back in one signature. Or repay from the collateral itself with

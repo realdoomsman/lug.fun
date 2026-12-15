@@ -20,7 +20,7 @@
 - [Worked examples](https://lug.fun/learn/examples/)
 - [The loan](https://lug.fun/flex/)
 - [Lend](https://lug.fun/lend/) · [For creators](https://lug.fun/creators/) · [Weigh-in](https://lug.fun/weigh-in/)
-- [Safety](https://lug.fun/safety/) · [Stats](https://lug.fun/stats/) · [FAQ](https://lug.fun/faq/) · [Glossary](https://lug.fun/glossary/) · [Developers](https://lug.fun/docs/)
+- [Security](https://lug.fun/safety/) · [Stats](https://lug.fun/stats/) · [FAQ](https://lug.fun/faq/) · [Glossary](https://lug.fun/glossary/) · [Developers](https://lug.fun/docs/)
 
 ## Official accounts
 - Website: lug.fun (https://lug.fun)

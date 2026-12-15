@@ -404,6 +404,10 @@ paths:
     get:
       tags: [markets]
       summary: Listed collateral markets
+      description: |
+        When the Solana RPC, the database, Redis or the SOL/USD price feed times out or is unreachable, the API answers
+        the last list it built (at most 10 minutes old) with `stale: true`, `asOf` and header X-Lug-Stale: cache; with
+        no such list, 503 RPC_UNAVAILABLE / DB_UNAVAILABLE / SOL_PRICE_UNAVAILABLE with Retry-After. Never 500.
       parameters:
         - { name: tier, in: query, schema: { $ref: '#/components/schemas/Tier' } }
         - { name: status, in: query, schema: { $ref: '#/components/schemas/MarketStatus' } }
@@ -416,6 +420,9 @@ paths:
                 $ref: '#/components/schemas/Envelope'
                 properties:
                   data: { type: array, items: { $ref: '#/components/schemas/Market' } }
+                  stale: { type: boolean, description: 'present (true) only when a dependency was unavailable and this is the last list built; header X-Lug-Stale: cache' }
+                  asOf: { type: string, format: date-time, description: 'with `stale`: when the served list was built' }
+        '503': { $ref: '#/components/responses/Error', description: 'RPC_UNAVAILABLE, DB_UNAVAILABLE or SOL_PRICE_UNAVAILABLE (Retry-After) when no recent list is kept' }
   /v1/markets/{mint}:
     get:
       tags: [markets]
@@ -991,6 +998,9 @@ paths:
         The stats worker's latest aggregation (every 60 s). Loan and lender figures cover Flex and Diamond together and
         exclude every wallet in the team-wallet registry (GET /v1/stats/team-wallets). Bad debt is never filtered: a
         team loan's loss is still the pool's loss. Protocol-owned (team) junior liquidity is its own line, outside TVL.
+        When the Solana RPC or the database times out or is unreachable, the API answers the last stats it built (at
+        most 10 minutes old) with `stale: true`, `asOf` and header X-Lug-Stale: cache; with none, 503 RPC_UNAVAILABLE /
+        DB_UNAVAILABLE with Retry-After. Never 500.
       responses:
         '200':
           description: stats
@@ -998,8 +1008,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Envelope'
-                properties: { data: { $ref: '#/components/schemas/Stats' } }
-        '503': { $ref: '#/components/responses/Error' }
+                properties:
+                  data: { $ref: '#/components/schemas/Stats' }
+                  stale: { type: boolean, description: 'present (true) only when a dependency was unavailable and these are the last stats built; header X-Lug-Stale: cache' }
+                  asOf: { type: string, format: date-time, description: 'with `stale`: when the served stats were built' }
+        '503': { $ref: '#/components/responses/Error', description: 'NOT_INDEXED before the first aggregation; RPC_UNAVAILABLE or DB_UNAVAILABLE (Retry-After) when no recent stats are kept' }
   /v1/stats/reserves:
     get:
       tags: [stats]
@@ -2999,7 +3012,7 @@ components:
         ltBps: { type: integer }
         ltFullBps: { type: integer }
         termsDays: { type: array, items: { $ref: '#/components/schemas/TermDays' } }
-        baseAprBps: { type: integer }
+        baseAprBps: { type: integer, description: 'the pool''s base APR (Pool.rate.l1_base_bps) the program prices a new loan with, before the utilisation curve' }
         originationFeeBps: { type: integer }
         liquidationPenaltyBps: { type: integer }
         graceHours: { type: integer }

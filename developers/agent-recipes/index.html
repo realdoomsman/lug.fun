@@ -41,12 +41,12 @@
 <p class="preview-bar" role="note">Preview. LUG is not open yet.</p>
 <header class="nav">
 <a class="nav-mark" href="/" aria-label="LUG"><span class="wm" role="img" aria-label="LUG"><span class="wm-l" aria-hidden="true">L</span><span class="wm-u" aria-hidden="true">U<svg class="wm-h" viewBox="0 0 100 64" aria-hidden="true"><path d="M8.5 64V36A27.5 27.5 0 0 1 36 8.5h28A27.5 27.5 0 0 1 91.5 36v28" fill="none" stroke="currentColor" stroke-width="17"/></svg></span><span class="wm-x" aria-hidden="true">G</span></span></a>
-<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav>
+<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav>
 <div class="nav-right">
 
 
 <a class="btn btn--app" href="https://app.lug.fun">Open app</a>
-<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav></details>
+<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav></details>
 </div>
 </header>
 <main id="main">
@@ -75,9 +75,6 @@ the quote carries <code>howMuch</code>: what the bag sells for now, the SOL the 
 <li>Answer with the loan: receive, owe and when, and the drop that starts the auto-sell (<code>autoSell</code>).</li>
 </ol>
 <p>REST: <code>GET /v1/tokens/{ca}</code> → <code>GET /v1/quote?…&amp;term=7&amp;amount=&lt;raw&gt;</code>.</p>
-<p>Diamond (fixed-term) is not open at launch: <code>/v1/quote/diamond</code>, <code>/v1/tx/diamond/open</code> and moves to Diamond answer
-404 <code>FEATURE_OFF</code> while <code>GET /v1/status</code> → <code>features.diamond</code> is false. An existing Diamond loan still repays and
-closes (<code>build_repay_diamond_tx</code>, <code>build_close_diamond_tx</code>).</p>
 <h2 id="recipe-2-borrow-end-to-end">Recipe 2: Borrow, end to end</h2>
 <pre tabindex="0"><code>user: borrow 2 SOL against my $WAX for a week, wallet 2LmV…
 agent: quote_loan { mint, principal: &#34;2000000000&#34;, term: 7, wallet }
@@ -90,7 +87,7 @@ agent: build_open_loan_tx { wallet, mint, principal: &#34;2000000000&#34;, term:
 <code>maxPrincipal</code>; <code>MARKET_HELD</code> → opens are paused for that coin, exits still work.</p>
 <h2 id="recipe-3-health-watch">Recipe 3: Health watch</h2>
 <p>Poll <code>get_positions { owner }</code> (or <code>GET /v1/loans?owner=</code>) at most once a minute, or subscribe to
-<code>loan.health_band</code> <a href="/developers/webhooks/">webhooks</a>. For each Flex loan:</p>
+<code>loan.health_band</code> <a href="/developers/webhooks/">webhooks</a>. For each loan:</p>
 <table tabindex="0">
 <thead>
 <tr>
@@ -111,8 +108,6 @@ agent: build_open_loan_tx { wallet, mint, principal: &#34;2000000000&#34;, term:
 <td>urgent: offer <code>build_repay_tx</code> (partial or full) or add collateral</td>
 </tr>
 </tbody></table>
-<p>For Diamond loans, remind at <code>termEnd − 24 h</code> and at <code>termEnd</code> (grace starts; a grace fee accrues) with
-<code>build_repay_diamond_tx</code>.</p>
 <h2 id="recipe-4-protect-a-loan">Recipe 4: Protect a loan</h2>
 <p>&quot;Sell a quarter if WAX hits a $25M market cap, and keep my LTV under 35%&quot;:</p>
 <pre tabindex="0"><code class="language-json">{ &#34;tool&#34;: &#34;build_set_protection_tx&#34;,
@@ -125,7 +120,7 @@ agent: build_open_loan_tx { wallet, mint, principal: &#34;2000000000&#34;, term:
 <code>pool.tranches[].apy30dNetBps</code>. Build with <code>build_deposit_tx { wallet, tranche: &quot;senior&quot;, lamports }</code>; junior
 needs <code>acceptJuniorRisk: true</code>, which the agent should set only after the user explicitly accepts first loss.</p>
 <h2 id="recipe-6-market-commentary-bot">Recipe 6: Market commentary bot</h2>
-<p>Consume <a href="/developers/sse-tape/"><code>/v1/tape/stream</code></a>; post <code>headline</code> for <code>diamond_open</code>, <code>repay</code>, <code>flex_sale</code> events, link
+<p>Consume <a href="/developers/sse-tape/"><code>/v1/tape/stream</code></a>; post <code>headline</code> for <code>open</code>, <code>repay</code>, <code>flex_sale</code> events, link
 <code>GET /v1/cards/{card}</code> as the image. Never mention wallets beyond what the tape shows.</p>
 <h2 id="guardrails-checklist">Guardrails checklist</h2>
 <ul>

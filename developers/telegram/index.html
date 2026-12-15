@@ -41,12 +41,12 @@
 <p class="preview-bar" role="note">Preview. LUG is not open yet.</p>
 <header class="nav">
 <a class="nav-mark" href="/" aria-label="LUG"><span class="wm" role="img" aria-label="LUG"><span class="wm-l" aria-hidden="true">L</span><span class="wm-u" aria-hidden="true">U<svg class="wm-h" viewBox="0 0 100 64" aria-hidden="true"><path d="M8.5 64V36A27.5 27.5 0 0 1 36 8.5h28A27.5 27.5 0 0 1 91.5 36v28" fill="none" stroke="currentColor" stroke-width="17"/></svg></span><span class="wm-x" aria-hidden="true">G</span></span></a>
-<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav>
+<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav>
 <div class="nav-right">
 
 
 <a class="btn btn--app" href="https://app.lug.fun">Open app</a>
-<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav></details>
+<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav></details>
 </div>
 </header>
 <main id="main">
@@ -124,7 +124,7 @@ a Mini App and is exempt. Don&#39;t add <code>web_app</code> buttons for Solana 
 </thead>
 <tbody><tr>
 <td><code>/quote &lt;CA or link&gt; [sol] [days]</code></td>
-<td><code>/v1/tokens/{ca}</code>, <code>/v1/markets/{mint}</code>, <code>/v1/quote</code> (<code>/v1/quote/diamond</code> only while <code>feature:diamond</code> is on; off at launch)</td>
+<td><code>/v1/tokens/{ca}</code>, <code>/v1/markets/{mint}</code>, <code>/v1/quote</code></td>
 </tr>
 <tr>
 <td><code>/borrow &lt;CA&gt; &lt;sol&gt; &lt;days&gt; &lt;wallet&gt;</code></td>
@@ -150,8 +150,8 @@ TELEGRAM_BOT_TOKEN=123:abc LUG_API_KEY=lug_live_… node telegram-bot/bot.mjs</c
 <li>Respect the API&#39;s <a href="/developers/errors/#rate-limits">rate limits</a> (an API key gives 10×); cache <code>/v1/markets</code>.</li>
 </ul>
 <h2 id="alert-linking-official-bot">Alert linking (official bot)</h2>
-<p>Users link their LUG account to a chat so the official bot can DM loan alerts (health bands, term reminders,
-Diamond grace). Two directions, both single-use codes:</p>
+<p>Users link their LUG account to a chat so the official bot can DM loan alerts (health bands and term reminders).
+Two directions, both single-use codes:</p>
 <ul>
 <li><strong>Bot first:</strong> the bot calls <code>POST /v1/alerts/telegram/link { chatId }</code> (<code>x-bot-token</code>) → <code>linkUrl</code>; the user
 signs in on the web with <code>telegramLinkCode</code>, and every wallet of the account is linked to the chat.</li>

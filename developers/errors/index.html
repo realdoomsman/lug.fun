@@ -41,12 +41,12 @@
 <p class="preview-bar" role="note">Preview. LUG is not open yet.</p>
 <header class="nav">
 <a class="nav-mark" href="/" aria-label="LUG"><span class="wm" role="img" aria-label="LUG"><span class="wm-l" aria-hidden="true">L</span><span class="wm-u" aria-hidden="true">U<svg class="wm-h" viewBox="0 0 100 64" aria-hidden="true"><path d="M8.5 64V36A27.5 27.5 0 0 1 36 8.5h28A27.5 27.5 0 0 1 91.5 36v28" fill="none" stroke="currentColor" stroke-width="17"/></svg></span><span class="wm-x" aria-hidden="true">G</span></span></a>
-<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav>
+<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav>
 <div class="nav-right">
 
 
 <a class="btn btn--app" href="https://app.lug.fun">Open app</a>
-<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav></details>
+<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav></details>
 </div>
 </header>
 <main id="main">
@@ -166,23 +166,18 @@
 </tr>
 <tr>
 <td><code>CLOSE_REPAID_LOAN</code></td>
-<td>The wallet&#39;s last loan on this coin is repaid (paid off or liquidated) but not closed; it still holds the one-loan-per-coin lock. <code>params.loan</code> and <code>params.product</code> name it</td>
-<td>Build <code>POST /v1/tx/close</code> (flex) or <code>/v1/tx/diamond/close</code> (diamond) for that loan, sign it, then borrow again</td>
+<td>The wallet&#39;s last loan on this coin is repaid (paid off or liquidated) but not closed; it still holds the one-loan-per-coin lock. <code>params.loan</code> names it</td>
+<td>Build <code>POST /v1/tx/close</code> for that loan, sign it, then borrow again</td>
 </tr>
 <tr>
-<td><code>TERM_NOT_OFFERED</code>, <code>DIAMOND_TIER</code>, <code>DIAMOND_DISABLED</code>, <code>DIAMOND_BOOK_CAP</code></td>
-<td>That term, or Diamond, is not available for this coin (<code>DIAMOND_DISABLED</code> on every coin while Diamond is off at launch)</td>
-<td>Offer the loan, or a shorter term</td>
+<td><code>TERM_NOT_OFFERED</code></td>
+<td>That term is not available for this coin</td>
+<td>Offer a shorter term</td>
 </tr>
 <tr>
 <td><code>FRESH_BUDGET</code></td>
 <td>Loans on new coins are full right now</td>
 <td>Retry later, or a deeper coin</td>
-</tr>
-<tr>
-<td><code>DIAMOND_FEE</code></td>
-<td>Fee raised above <code>maxFee</code></td>
-<td>Re-quote and show the new fee</td>
 </tr>
 <tr>
 <td><code>FEES_EXCEED_PRINCIPAL</code></td>

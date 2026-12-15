@@ -41,12 +41,12 @@
 <p class="preview-bar" role="note">Preview. LUG is not open yet.</p>
 <header class="nav">
 <a class="nav-mark" href="/" aria-label="LUG"><span class="wm" role="img" aria-label="LUG"><span class="wm-l" aria-hidden="true">L</span><span class="wm-u" aria-hidden="true">U<svg class="wm-h" viewBox="0 0 100 64" aria-hidden="true"><path d="M8.5 64V36A27.5 27.5 0 0 1 36 8.5h28A27.5 27.5 0 0 1 91.5 36v28" fill="none" stroke="currentColor" stroke-width="17"/></svg></span><span class="wm-x" aria-hidden="true">G</span></span></a>
-<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav>
+<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav>
 <div class="nav-right">
 
 
 <a class="btn btn--app" href="https://app.lug.fun">Open app</a>
-<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav></details>
+<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav></details>
 </div>
 </header>
 <main id="main">
@@ -98,8 +98,8 @@ The sign-in limiter is the exception: it is per IP for everyone.</li>
 <li><strong>Scopes:</strong> <code>read</code>, <code>tx</code>, <code>webhooks</code> (default <code>read</code>, <code>tx</code>). Every read and builder is public, so <code>read</code> and <code>tx</code>
 are advisory; managing webhooks with a key needs <code>webhooks</code> (<code>403 SCOPE</code> otherwise).</li>
 <li><strong>Up to 5 keys</strong> per account (<code>409 KEY_LIMIT</code> past that). Revoking takes effect within 60 s.</li>
-<li><strong>Partner code:</strong> create a key with <code>partner: true</code> and loans built through it (<code>/v1/tx/open</code>,
-<code>/v1/tx/diamond/open</code>, <code>/v1/tx/move</code>) are attributed to you for the referral share of the origination fee
+<li><strong>Partner code:</strong> create a key with <code>partner: true</code> and loans built through it (<code>/v1/tx/open</code>, <code>/v1/tx/move</code>)
+are attributed to you for the referral share of the origination fee
 (your own wallets never accrue).</li>
 <li><strong>Keep it server-side.</strong> A key in browser JavaScript is public. Put it in your backend or a Next.js route
 handler (<code>app/examples/nextjs-widget/app/api/lug/[...path]/route.ts</code>).</li>

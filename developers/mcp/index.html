@@ -41,12 +41,12 @@
 <p class="preview-bar" role="note">Preview. LUG is not open yet.</p>
 <header class="nav">
 <a class="nav-mark" href="/" aria-label="LUG"><span class="wm" role="img" aria-label="LUG"><span class="wm-l" aria-hidden="true">L</span><span class="wm-u" aria-hidden="true">U<svg class="wm-h" viewBox="0 0 100 64" aria-hidden="true"><path d="M8.5 64V36A27.5 27.5 0 0 1 36 8.5h28A27.5 27.5 0 0 1 91.5 36v28" fill="none" stroke="currentColor" stroke-width="17"/></svg></span><span class="wm-x" aria-hidden="true">G</span></span></a>
-<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav>
+<nav class="nav-links" aria-label="Main"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav>
 <div class="nav-right">
 
 
 <a class="btn btn--app" href="https://app.lug.fun">Open app</a>
-<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Safety</a></nav></details>
+<details class="nav-menu"><summary aria-label="MENU">MENU</summary><nav aria-label="MENU"><a href="/flex/">The loan</a><a href="/lend/">Lend</a><a href="/weigh-in/">Weigh-in</a><a href="/learn/">How it works</a><a href="/safety/">Security</a></nav></details>
 </div>
 </header>
 <main id="main">
@@ -67,13 +67,8 @@ It never signs and needs no auth: every tool is a read or an unsigned build.</p>
 </thead>
 <tbody><tr>
 <td><code>quote_loan</code></td>
-<td>Eligibility and a Flex quote (mint or pump.fun/GMGN/DexScreener URL)</td>
+<td>Eligibility and a loan quote (mint or pump.fun/GMGN/DexScreener URL)</td>
 <td><code>/v1/tokens/{ca}</code> + <code>/v1/quote</code></td>
-</tr>
-<tr>
-<td><code>quote_diamond_loan</code></td>
-<td>Diamond quote (listed only while <code>features.diamond</code> is on; off at launch)</td>
-<td><code>/v1/quote/diamond</code></td>
 </tr>
 <tr>
 <td><code>list_markets</code></td>
@@ -87,7 +82,7 @@ It never signs and needs no auth: every tool is a read or an unsigned build.</p>
 </tr>
 <tr>
 <td><code>get_positions</code></td>
-<td>A wallet&#39;s Flex and Diamond loans (<code>owner</code>, <code>status</code>)</td>
+<td>A wallet&#39;s loans (<code>owner</code>, <code>status</code>)</td>
 <td><code>/v1/loans?owner=</code></td>
 </tr>
 <tr>
@@ -97,7 +92,7 @@ It never signs and needs no auth: every tool is a read or an unsigned build.</p>
 </tr>
 <tr>
 <td><code>build_open_loan_tx</code></td>
-<td>Unsigned Flex open (solves collateral; refuses on blockers)</td>
+<td>Unsigned loan open (solves collateral; refuses on blockers)</td>
 <td><code>POST /v1/tx/open</code></td>
 </tr>
 <tr>
@@ -107,7 +102,7 @@ It never signs and needs no auth: every tool is a read or an unsigned build.</p>
 </tr>
 <tr>
 <td><code>build_set_protection_tx</code></td>
-<td>Unsigned auto-deleverage / take-profit / stop-loss</td>
+<td>Unsigned auto-trim / take-profit / stop-loss</td>
 <td><code>POST /v1/tx/set-protection</code></td>
 </tr>
 <tr>
@@ -115,23 +110,8 @@ It never signs and needs no auth: every tool is a read or an unsigned build.</p>
 <td>Unsigned lender deposit</td>
 <td><code>POST /v1/tx/deposit</code></td>
 </tr>
-<tr>
-<td><code>build_open_diamond_loan_tx</code></td>
-<td>Unsigned Diamond open (listed only while <code>features.diamond</code> is on)</td>
-<td><code>POST /v1/tx/diamond/open</code></td>
-</tr>
-<tr>
-<td><code>build_repay_diamond_tx</code></td>
-<td>Unsigned Diamond repay (+ close on full repay)</td>
-<td><code>POST /v1/tx/diamond/repay</code></td>
-</tr>
-<tr>
-<td><code>build_close_diamond_tx</code></td>
-<td>Unsigned Diamond close</td>
-<td><code>POST /v1/tx/diamond/close</code></td>
-</tr>
 </tbody></table>
-<p>Resources: <code>lug://terms</code> (live terms for both products) and <code>lug://risk</code> (risk disclosures). Agents should read
+<p>Resources: <code>lug://terms</code> (live loan terms) and <code>lug://risk</code> (risk disclosures). Agents should read
 <code>lug://risk</code> before recommending a loan.</p>
 <p>Tool results are JSON text (and <code>structuredContent</code>). Builder results contain <code>tx.transaction</code> (base64 unsigned
 v0), <code>tx.effects</code>, optional <code>tx.crank</code> (sign and land first) and, with an API key, <code>tx.signUrl</code> for the user to
